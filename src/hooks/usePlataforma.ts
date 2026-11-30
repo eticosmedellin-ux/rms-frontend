@@ -70,7 +70,7 @@ export function useActualizarPlanEmpresa() {
 
 export function useMiPlan() {
   const empresa=useAuthStore(s=>s.empresaId),usuario=useAuthStore(s=>s.usuarioId);
-  return useQuery({ queryKey: ['mi-plan',empresa,usuario], queryFn: plataformaApi.obtenerMiPlan, enabled:!!empresa&&!!usuario, staleTime: 5 * 60 * 1000 });
+  return useQuery({ queryKey: ['mi-plan',empresa,usuario], queryFn: plataformaApi.obtenerMiPlan, enabled:!!empresa&&!!usuario, staleTime: 0, refetchInterval: 5000, refetchOnWindowFocus: true });
 }
 
 // --- Noticias del login ---
@@ -119,7 +119,7 @@ export function useTiposNegocioActivos() {
   return useQuery({
     queryKey: ['tipos-negocio-activos'],
     queryFn: plataformaApi.listarTiposNegocioActivos,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0, refetchInterval: 5000, refetchOnWindowFocus: true,
   });
 }
 

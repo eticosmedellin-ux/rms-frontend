@@ -1,3 +1,6 @@
+import {apiClient} from '@/api/client';
+import {useOpcionesCarrito} from '@/hooks/useOpcionesCarrito';
+import {useQueryClient} from '@tanstack/react-query';
 import {useSearchParams} from 'react-router-dom';
 import {GestionUsuarios} from '@/features/sicom/GestionUsuarios';
 import {useAuthStore} from '@/stores/authStore';
@@ -790,6 +793,11 @@ function SistemaCard() {
 }
 
 function VentasGeneralCard() {
+  const {data:opciones}=useOpcionesCarrito();
+  const [extras,setExtras]=useState({reserva:true,formula:true,comprobantes:true});
+  useEffect(()=>{if(opciones)setExtras(opciones);},[opciones]);
+  const qc=useQueryClient();
+
   const { data: empresa, isLoading } = useEmpresa();
   const actualizar = useActualizarEmpresa();
 
@@ -814,7 +822,7 @@ function VentasGeneralCard() {
     try {
       await actualizar.mutateAsync({ nombre: empresa.nombre, permitirStockNegativo, confirmarAntesDeVenta,
         exigirSoporteTransferencia: exigirSoporteTransferencia !== (empresa.exigirSoporteTransferencia !== false) ? exigirSoporteTransferencia : undefined });
-      setGuardado(true);window.dispatchEvent(new Event('sicom-config-guardada'));
+      await apiClient.put('/opciones-carrito',extras);await qc.invalidateQueries({queryKey:['opciones-carrito']});setGuardado(true);window.dispatchEvent(new Event('sicom-config-guardada'));
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo guardar la configuración de ventas'));
     }
@@ -831,6 +839,9 @@ function VentasGeneralCard() {
       </p>
 
       <div className="mt-4 space-y-3">
+        {([['reserva','Mostrar información de reserva del cliente'],['formula','Mostrar soporte de fórmula'],['comprobantes','Mostrar comprobantes adicionales']] as const).map(([k,n])=><label key={k} className="flex items-center gap-2"><input type="checkbox" checked={extras[k]} onChange={e=>setExtras({...extras,[k]:e.target.checked})}/>{n}</label>)}
+        <p className="text-xs text-ink-400">Estos campos son independientes del soporte exigido al cobrar por transferencia o tarjeta.</p>
+
         <label className="flex items-start gap-2">
           <input
             type="checkbox"

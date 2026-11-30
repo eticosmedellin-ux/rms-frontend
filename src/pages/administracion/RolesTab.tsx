@@ -1,3 +1,4 @@
+import {PermisosTarjetas} from '@/components/PermisosTarjetas';
 import ConfiguracionSicom from '@/features/sicom/ConfiguracionSicom';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Loader2, Pencil } from 'lucide-react';
@@ -120,10 +121,7 @@ function RolFormModal({
     }
   }, [rolEditando, permisos]);
 
-  const permisosDelPlan = useMemo(
-    () => permisos?.filter((p) => permisoIncluidoEnPlan(miPlan?.rutasHabilitadas, p.modulo)&&p.accion!=='PESTANAS'),
-    [permisos, miPlan]
-  );
+  const permisosDelPlan = permisos;
 
   const permisosPorModulo = useMemo(() => {
     const grupos: Record<string, typeof permisos> = {};
@@ -186,36 +184,7 @@ function RolFormModal({
               Solo se muestran los módulos que incluye tu plan actual — para agregar más, contacta a tu proveedor.
             </p>
           )}
-          <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-ink-100 p-3">
-            {Object.entries(permisosPorModulo).map(([modulo, lista]) => {
-              const idsDelModulo = lista!.map((p) => p.id);
-              const todosMarcados = idsDelModulo.every((id) => permisoIds.includes(id));
-              return (
-                <div key={modulo}>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-ink-800">
-                    <input
-                      type="checkbox"
-                      checked={todosMarcados}
-                      onChange={() => toggleModuloCompleto(idsDelModulo)}
-                    />
-                    {modulo}
-                  </label>
-                  <div className="ml-6 mt-1 grid grid-cols-2 gap-1">
-                    {lista!.map((p) => (
-                      <label key={p.id} className="flex items-center gap-2 text-xs text-ink-600">
-                        <input
-                          type="checkbox"
-                          checked={permisoIds.includes(p.id)}
-                          onChange={() => togglePermiso(p.id)}
-                        />
-                        {p.descripcion||p.accion}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <PermisosTarjetas permisos={permisosDelPlan??[]} seleccion={permisoIds} onChange={setPermisoIds}/>
         </div>
 
         {error && <div className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}

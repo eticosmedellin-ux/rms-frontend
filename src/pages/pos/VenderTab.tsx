@@ -1,3 +1,4 @@
+import {useOpcionesCarrito} from '@/hooks/useOpcionesCarrito';
 import {enPractica,almacenamientoPestana} from '@/stores/pestanaEmpresa';
 const almacenVenta = () => enPractica ? almacenamientoPestana() : window.localStorage;
 import { EscanerBarras } from '@/components/busqueda/EscanerBarras';
@@ -77,6 +78,7 @@ function calcularDescuentoLinea(linea: LineaCarrito, catalogo: TipoDescuento[]):
 }
 
 export function VenderTab() {
+  const {data:opcionesCarrito}=useOpcionesCarrito();
   const { sucursalId } = usePosStore();
   const { data: caja } = useCajaAbierta(sucursalId);
   const { data: productos } = useProductos();
@@ -87,6 +89,8 @@ export function VenderTab() {
   const { data: empresa } = useEmpresa();
   const registrarVenta = useRegistrarVenta();
   const [formulaBase64,setFormulaBase64]=useState<string>();
+  const [comprobantesAdicionales,setComprobantesAdicionales]=useState<{nombre:string;tipo:string;base64:string}[]>([]);
+  const [cargandoAdjuntos,setCargandoAdjuntos]=useState(false);
   const [reservaId,setReservaId]=useState('');
   const {data:reservasComercio=[]}=useQuery({queryKey:['comercio-reservas'],queryFn:async()=>(await apiClient.get<{id:number;cliente_id:number;sucursal_id:number;estado_actual:string}[]>('/ventas/reservas')).data});
   const {data:sicom}=useSicom();
@@ -329,6 +333,7 @@ export function VenderTab() {
   }
 
   async function confirmarVenta() {
+    if(cargandoAdjuntos){setError("Espera a que terminen de cargar los comprobantes");return;}
     setError(null);
     setVentaExitosa(null);
     if (!caja || caja.cierrePendiente || carrito.length === 0 || !sucursalId || registrarVenta.isPending) return;
@@ -372,8 +377,9 @@ export function VenderTab() {
         tipoDescuentoFacturaId: modoDescuento === 'FACTURA' ? tipoDescuentoFacturaId : undefined,
         facturar: facturarVenta,
         totalEsperado:total,
-        formulaBase64,
-        reservaId:reservaId?Number(reservaId):undefined,
+        comprobantesAdicionales:opcionesCarrito?.comprobantes===false?undefined:comprobantesAdicionales,
+        formulaBase64:opcionesCarrito?.formula===false?undefined:formulaBase64,
+        reservaId:opcionesCarrito?.reserva===false?undefined:(reservaId?Number(reservaId):undefined),
         puntosCanjear: valorCanje>0?puntosCanje:0,
       };
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
@@ -386,6 +392,7 @@ export function VenderTab() {
       almacenVenta().removeItem(claveLocal);
       setFormulaBase64(undefined);
       setReservaId('');
+      setComprobantesAdicionales([]);
       const mensajeCambio = venta.cambio > 0 ? ` — vuelto: $${venta.cambio.toLocaleString('es-CO')}` : '';
       setVentaExitosa(`Venta ${venta.numero} registrada por $${venta.total.toLocaleString('es-CO')}${mensajeCambio}`);
       setUltimaVenta(venta);
@@ -735,8 +742,16 @@ export function VenderTab() {
               </select>
             </label>
             {permitido(sicom,'REGISTRAR_CLIENTE')&&<button className="text-sm text-blue-700" onClick={()=>setRegistroRapido(!registroRapido)}>+ Registrar cliente rápidamente</button>}
-            <label className="block text-sm">Reserva del cliente<select className="input" value={reservaId} onChange={e=>setReservaId(e.target.value)}><option value="">Sin reserva</option>{reservasComercio.filter(r=>r.cliente_id===Number(clienteId)&&r.sucursal_id===sucursalId&&r.estado_actual==='ACTIVA').map(r=><option key={r.id} value={r.id}>Reserva #{r.id}</option>)}</select></label>
-            <label className="block text-sm my-3">Soporte de fórmula (solo si el producto lo requiere)<input type="file" accept="application/pdf,image/png,image/jpeg" onChange={e=>{const f=e.target.files?.[0];if(!f){setFormulaBase64(undefined);return;}if(f.size>5*1024*1024){setError('El soporte admite hasta 5 MB');e.target.value='';return;}const lector=new FileReader();lector.onload=()=>setFormulaBase64(String(lector.result));lector.readAsDataURL(f);}}/><span className="text-xs text-slate-500">El soporte se guarda con acceso restringido. Verifica la fórmula antes de entregar.</span></label>
+            {opcionesCarrito?.comprobantes!==false&&<label className="block text-sm my-3">Comprobantes adicionales (opcionales, máximo 3)
+              <input type="file" multiple accept="application/pdf,image/png,image/jpeg" disabled={cargandoAdjuntos} onChange={async e=>{
+                const archivos=Array.from(e.target.files??[]);
+                if(archivos.length>3||archivos.some(a=>a.size>5*1024*1024)){setError('Máximo 3 archivos de hasta 5 MB cada uno');e.target.value='';return;}
+                setCargandoAdjuntos(true);
+                try{const nuevos=await Promise.all(archivos.map(a=>new Promise<{nombre:string;tipo:string;base64:string}>((resolve,reject)=>{const r=new FileReader();r.onerror=reject;r.onload=()=>resolve({nombre:a.name,tipo:a.type,base64:String(r.result).split(',')[1]});r.readAsDataURL(a);})));setComprobantesAdicionales(nuevos);}
+                catch{setError('No se pudieron leer los comprobantes');}finally{setCargandoAdjuntos(false);}
+              }}/><span className="text-xs text-ink-400">{cargandoAdjuntos?'Leyendo archivos…':comprobantesAdicionales.map(a=>a.nombre).join(', ')}</span></label>}
+            {opcionesCarrito?.reserva!==false&&<label className="block text-sm">Reserva del cliente<select className="input" value={reservaId} onChange={e=>setReservaId(e.target.value)}><option value="">Sin reserva</option>{reservasComercio.filter(r=>r.cliente_id===Number(clienteId)&&r.sucursal_id===sucursalId&&r.estado_actual==='ACTIVA').map(r=><option key={r.id} value={r.id}>Reserva #{r.id}</option>)}</select></label>}
+            {opcionesCarrito?.formula!==false&&<label className="block text-sm my-3">Soporte de fórmula (solo si el producto lo requiere)<input type="file" accept="application/pdf,image/png,image/jpeg" onChange={e=>{const f=e.target.files?.[0];if(!f){setFormulaBase64(undefined);return;}if(f.size>5*1024*1024){setError('El soporte admite hasta 5 MB');e.target.value='';return;}const lector=new FileReader();lector.onload=()=>setFormulaBase64(String(lector.result));lector.readAsDataURL(f);}}/><span className="text-xs text-slate-500">El soporte se guarda con acceso restringido. Verifica la fórmula antes de entregar.</span></label>}
             {registroRapido&&<div className="space-y-2 border rounded p-3"><label className="block text-xs">Nombre<input className="input" value={nombreRapido} onChange={e=>setNombreRapido(e.target.value)} maxLength={150}/></label><label className="block text-xs">Documento (opcional)<input className="input" value={documentoRapido} onChange={e=>setDocumentoRapido(e.target.value)} maxLength={30}/></label><label className="block text-xs">Teléfono (opcional)<input className="input" value={telefonoRapido} onChange={e=>setTelefonoRapido(e.target.value)} maxLength={30}/></label><button disabled={!nombreRapido.trim()||crearCliente.isPending} onClick={registrarClienteRapido} className="rounded bg-slate-800 text-white p-2">Guardar y seleccionar</button></div>}
             {sicom?.fidelizacion_activa&&clienteId&&<div className="border rounded p-3 text-xs"><p>Puntos disponibles: {clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0}</p><p>Esta compra suma {Math.floor(total/Number(sicom.pesos_por_punto))+Number(sicom.puntos_por_compra)} puntos.</p>{Number(sicom.valor_punto)>0&&modoDescuento==='NINGUNO'&&<label className="block mt-2">Puntos a canjear (mínimo {sicom.minimo_canje})<input className="input" type="number" min={0} max={clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0} step={1} value={puntosCanje} onChange={e=>setPuntosCanje(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label>}{valorCanje>0&&<p>Descuento por puntos: ${valorCanje.toLocaleString('es-CO')}</p>}</div>}
           </div>

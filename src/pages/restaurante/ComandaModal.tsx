@@ -465,9 +465,8 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                     <Plus size={15} />
                   </button>
                 </div>
-              ) : (
-                <SelectorProductoOCombo onSeleccionar={(item) => setItemElegido(item)} />
-              )}
+              ) : null}
+              <SelectorProductoOCombo onSeleccionar={(item) => setItemElegido(item)} />
             </div>
 
             <div className="max-h-72 space-y-1.5 overflow-y-auto">

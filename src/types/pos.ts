@@ -184,6 +184,7 @@ export interface TipoDescuentoRequest {
 }
 
 export interface VentaRequest {
+  comprobantesAdicionales?: {nombre:string;tipo:string;base64:string}[];
   formulaBase64?: string;
   reservaId?: number;
   totalEsperado?:number;

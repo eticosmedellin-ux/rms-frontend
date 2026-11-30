@@ -1,3 +1,4 @@
+import {AdjuntosVenta} from '@/components/AdjuntosVenta';
 import {useEnvioCliente} from '@/hooks/usePestanas';
 import {PreviewPago} from '@/components/ui/PreviewPago';
 import { useState } from 'react';
@@ -168,7 +169,7 @@ export function VentasTab() {
                   <EstadoDian venta={v} permitirEnvio /><PreviewPago pagoId={v.id}/>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex justify-end gap-1"><AdjuntosVenta ventaId={v.id}/>
                     {empresa && (
                       <button
                         onClick={() => abrirFactura(v, empresa)}

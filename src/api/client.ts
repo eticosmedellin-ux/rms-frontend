@@ -27,6 +27,7 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
   return config;
 });
 
+let versionPermisos='';
 let refreshPromise: Promise<string> | null = null;
 
 async function refreshAccessToken(): Promise<string> {
@@ -47,7 +48,19 @@ async function refreshAccessToken(): Promise<string> {
 // Si una petición responde 401, intenta refrescar el token UNA sola vez y reintenta.
 // Si el refresh también falla, cierra la sesión (el ProtectedRoute redirige al login).
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const version=response.headers['x-sicom-permisos-version'];
+    const actual=useAuthStore.getState();
+    const llave=String(actual.empresaId)+':'+String(actual.usuarioId)+':'+String(version);
+    if(typeof version==='string' && versionPermisos!==llave && response.config.url!=='/permisos-empresa/sesion' && response.config.headers?.Authorization==='Bearer '+actual.accessToken) {
+      versionPermisos=llave;
+      void apiClient.get<string[]>('/permisos-empresa/sesion').then(r=>{
+        const ahora=useAuthStore.getState();
+        if(ahora.empresaId===actual.empresaId&&ahora.usuarioId===actual.usuarioId)useAuthStore.setState({permisos:r.data});
+      }).catch(()=>{versionPermisos='';});
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 

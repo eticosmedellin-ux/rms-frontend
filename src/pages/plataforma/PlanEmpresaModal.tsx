@@ -1,3 +1,6 @@
+import {PermisosTarjetas} from '@/components/PermisosTarjetas';
+import {usePermisos} from '@/hooks/useNucleo';
+import {apiClient} from '@/api/client';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { useCatalogoRutas, usePlanEmpresa, useActualizarPlanEmpresa } from '@/hooks/usePlataforma';
@@ -29,6 +32,11 @@ export function PlanEmpresaModal({
   const { data: plan, isLoading: cargandoPlan } = usePlanEmpresa(empresaId);
   const actualizar = useActualizarPlanEmpresa();
 
+  const {data:permisos}=usePermisos();
+  const [permisosListos,setPermisosListos]=useState(false);
+  const [ids,setIds]=useState<number[]>([]);
+  const [cargandoPermisos,setCargandoPermisos]=useState(false);
+  useEffect(()=>{if(!isOpen||!empresaId||!permisos)return;let vigente=true;setPermisosListos(false);setCargandoPermisos(true);apiClient.get<string[]>('/permisos-empresa/'+empresaId).then(r=>{if(vigente){setIds(permisos.filter(p=>r.data.includes(p.codigo)).map(p=>p.id));setPermisosListos(true);}}).catch(()=>{if(vigente)setError('No se pudieron cargar los permisos de empresa');}).finally(()=>{if(vigente)setCargandoPermisos(false);});return()=>{vigente=false;};},[isOpen,empresaId,permisos]);
   const [nombrePlan, setNombrePlan] = useState('Personalizado');
   const [estadoLicencia, setEstadoLicencia] = useState<EstadoLicencia>('ACTIVA');
   const [maxSucursales, setMaxSucursales] = useState('');
@@ -91,6 +99,7 @@ export function PlanEmpresaModal({
           rutasHabilitadas: Array.from(rutas),
         },
       });
+      await apiClient.put('/permisos-empresa/'+empresaId,{permisoIds:ids});
       setGuardado(true);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo guardar el plan'));
@@ -100,7 +109,7 @@ export function PlanEmpresaModal({
   const cargando = cargandoCatalogo || cargandoPlan;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Plan de ${empresaNombre}`} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={`Permisos de ${empresaNombre}`} size="lg">
       {cargando ? (
         <LoadingState />
       ) : (
@@ -158,34 +167,7 @@ export function PlanEmpresaModal({
             </label>
           </div>
 
-          <div>
-            <p className="mb-2 text-sm font-medium text-ink-700">Funciones autorizadas para instalar</p>
-            <p className="mb-2 text-xs text-ink-600">Cambiar el plan no instala ni desinstala aplicaciones. La empresa gestiona sus instalaciones en la tienda.</p>
-            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-ink-100 p-3">
-              {Array.from(categorias.entries()).map(([categoria, items]) => (
-                <div key={categoria}>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-400">{categoria}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {items.map((item) => (
-                      <label key={item.ruta} className="flex items-center gap-2 text-sm text-ink-700">
-                        <input
-                          type="checkbox"
-                          checked={rutas.has(item.ruta)}
-                          onChange={() => toggleRuta(item.ruta)}
-                          className="h-4 w-4"
-                        />
-                        {item.etiqueta}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-1.5 text-xs text-ink-400">
-              Configuración, roles, sucursales y auditoría siempre quedan accesibles — no se pueden desactivar,
-              para que la empresa nunca quede bloqueada de administrar lo esencial de su cuenta.
-            </p>
-          </div>
+          <div><p className="mb-3 text-sm">Autorizar no instala aplicaciones. Los administradores reciben los permisos elegidos; los empleados necesitan su rol.</p>{cargandoPermisos?<LoadingState/>:<PermisosTarjetas permisos={permisos??[]} seleccion={ids} onChange={setIds}/>}</div>
 
           {error && <div className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}
           {guardado && !error && (
@@ -200,7 +182,7 @@ export function PlanEmpresaModal({
             </button>
             <button
               onClick={handleGuardar}
-              disabled={actualizar.isPending}
+              disabled={actualizar.isPending||cargandoPermisos||!permisos||!permisosListos}
               className="flex items-center gap-2 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:opacity-60"
             >
               {actualizar.isPending && <Loader2 size={16} className="animate-spin" />}
