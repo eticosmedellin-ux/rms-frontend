@@ -197,7 +197,7 @@ function ConvertirCotizacionModal({
   const [metodoPago, setMetodoPago] = useState<MetodoPagoVenta>('EFECTIVO');
   const [error, setError] = useState<string | null>(null);
 
-  const calculo=useCalculoVenta({detalles:agruparLineas((cotizacion?.detalles??[]).map(d=>({productoId:d.productoId,cantidad:d.cantidad,precioUnitario:d.precioUnitario})))},isOpen);
+  const calculo=useCalculoVenta({sucursalId,detalles:agruparLineas((cotizacion?.detalles??[]).map(d=>({productoId:d.productoId,cantidad:d.cantidad,precioUnitario:d.precioUnitario})))},isOpen);
   if (!cotizacion) return null;
   const total=calculo.data?.total??0;
 

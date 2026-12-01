@@ -64,7 +64,7 @@ export function DomicilioDetalleModal({
     }
   }, [isOpen, domicilioId,domicilio?.plataforma]);
 
-  const calculo=useCalculoVenta({detalles:agruparLineas((domicilio?.items??[]).map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario})))},isOpen&&mostrarEntrega,'domicilios');
+  const calculo=useCalculoVenta({sucursalId:domicilio?.sucursalId,detalles:agruparLineas((domicilio?.items??[]).map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario})))},isOpen&&mostrarEntrega,'domicilios');
   if (!isOpen) return null;
 
   async function handleConfirmarEntrega() {

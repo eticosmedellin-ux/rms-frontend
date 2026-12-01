@@ -1,3 +1,4 @@
+import {ReglasDescuentoModal,PoliticaTributariaPanel,ImpuestosArticuloPanel} from '@/features/sicom/ReglasDescuentoModal';
 import {Link} from 'react-router-dom';
 import {useAuthStore} from '@/stores/authStore';
 import {usePestanas} from '@/hooks/usePestanas';
@@ -30,6 +31,8 @@ export default function DescuentosPage() {
     && permiteTab('impuestos');
   const desactivar = useDesactivarTipoDescuento();
   const reactivar = useReactivarTipoDescuento();
+  const [regla,setRegla]=useState<TipoDescuento|null>(null);
+  const puedeReglas=auth.esSuperadmin||auth.permisos.includes('DESCUENTOS_GESTIONAR');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<TipoDescuento | null>(null);
 
@@ -58,6 +61,7 @@ export default function DescuentosPage() {
         {puedeAbrirImpuestos && <Link className="mt-3 inline-block rounded-lg border px-3 py-2 text-sm font-medium" to="/configuracion?tab=impuestos">Abrir impuestos y categorías</Link>}
       </div>
 
+      <PoliticaTributariaPanel/><ImpuestosArticuloPanel/>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-ink-400">
           {tipos?.length ?? 0} descuento{tipos?.length === 1 ? '' : 's'} registrado{tipos?.length === 1 ? '' : 's'}
@@ -110,6 +114,7 @@ export default function DescuentosPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
+                      {puedeReglas&&<button className="rounded border px-2 text-xs" onClick={()=>setRegla(t)}>Condiciones</button>}
                       <button
                         onClick={() => abrirEditar(t)}
                         title="Editar"
@@ -137,6 +142,7 @@ export default function DescuentosPage() {
         />
       )}
 
+      {regla&&<ReglasDescuentoModal id={regla.id} nombre={regla.nombre} onClose={()=>setRegla(null)}/>}
       <DescuentoFormModal isOpen={modalAbierto} onClose={() => setModalAbierto(false)} editando={editando} />
     </div>
   );

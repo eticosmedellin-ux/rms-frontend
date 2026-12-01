@@ -1,3 +1,4 @@
+import {DocumentosGestion} from '@/features/sicom/DocumentosGestion';
 import { useMemo, useState } from 'react';
 import { Search, FileText, Receipt, FileMinus, ReceiptText, CircleDollarSign } from 'lucide-react';
 import { useVentas } from '@/hooks/usePos';
@@ -90,6 +91,7 @@ export default function DocumentosPage() {
         </p>
       </div>
 
+      <DocumentosGestion/>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-300" />

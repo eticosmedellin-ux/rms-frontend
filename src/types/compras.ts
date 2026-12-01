@@ -93,7 +93,7 @@ export interface FacturaCompraRequest {
   cajaSesionId?: number;
   montoInicial?: number;
   recibirEnSucursalId?: number;
-  detalles: { productoId: number; cantidad: number; costoUnitario: number; lote?:string; vencimiento?:string; condicionesRecepcion?:string; cantidadRechazada?:number; motivoRechazo?:string }[];
+  detalles: { productoId: number; cantidad: number; costoUnitario: number; fiscal?:{modo:string;descuento:number;descuentoPorcentaje?:number;tributos:{tipo:string;tarifa:number}[]}; lote?:string; vencimiento?:string; condicionesRecepcion?:string; cantidadRechazada?:number; motivoRechazo?:string }[];
 }
 
 export interface CuentaPorPagar {

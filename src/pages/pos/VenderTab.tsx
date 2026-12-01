@@ -239,7 +239,7 @@ export function VenderTab() {
   }, [itemsVendibles, busqueda]);
 
   const valorCanje=sicom?.fidelizacion_activa && clienteId && modoDescuento==='NINGUNO'?puntosCanje*Number(sicom.valor_punto):0;
-  const calculo=useCalculoVenta({
+  const calculo=useCalculoVenta({sucursalId,
     detalles:carrito.map(l=>({productoId:l.tipo==='PRODUCTO'?l.itemId:null,comboId:l.tipo==='COMBO'?l.itemId:null,cantidad:l.cantidad,precioUnitario:l.precioUnitario,tipoDescuentoId:modoDescuento==='LINEA'?l.tipoDescuentoId:null})),
     tipoDescuentoFacturaId:modoDescuento==='FACTURA'?tipoDescuentoFacturaId:null,
     clienteId:clienteId?Number(clienteId):null,puntosCanjear:valorCanje>0?puntosCanje:0
@@ -558,6 +558,7 @@ export function VenderTab() {
                     {l.tipo === 'COMBO' && <span className="ml-1 text-[10px] text-violet-600">(combo)</span>}
                   </p>
                   <p className="text-xs text-ink-400">
+                    {calculo.data?.tributos?.[indice]?.length!==undefined&&calculo.data.tributos[indice].length>1&&calculo.data.tributos[indice].map(t=><span className="block" key={t.tipo}>{t.tipo} {t.tarifa}% · ${t.valor.toLocaleString('es-CO')}</span>)}
                     {calculo.data?.detalles[indice]&&calculo.data.modoImpuesto!=='DESACTIVADO'&&<span className="block">{calculo.data.detalles[indice].tipo} {calculo.data.detalles[indice].tarifa}% · Impuesto ${calculo.data.detalles[indice].impuesto.toLocaleString('es-CO')}</span>}
                     ${l.precioUnitario.toLocaleString('es-CO')} c/u
                     {permitido(sicom,'MODIFICAR_PRECIO')&&<span className="block mt-1">Precio autorizado<input aria-label={`Precio de ${l.nombre}`} type="number" min="0.01" step="0.01" className="input w-28" value={l.precioUnitario} onChange={e=>setCarrito(prev=>prev.map(x=>x.tipo===l.tipo&&x.itemId===l.itemId?{...x,precioUnitario:Number(e.target.value)}:x))}/></span>}
@@ -656,6 +657,7 @@ export function VenderTab() {
               </p>
             )}
 
+          {calculo.data?.alertas?.map((a,i)=><p key={i} role="alert" className="text-sm text-amber-700">{a}</p>)}
           {calculo.isFetching&&<p role="status" className="text-sm">Calculando total…</p>}
           {calculo.isError&&<p role="alert" className="text-sm text-danger-600">{getApiErrorMessage(calculo.error,'No se pudo calcular la venta')}</p>}
           <div className="space-y-1 text-sm">
