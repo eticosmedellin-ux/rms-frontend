@@ -52,11 +52,11 @@ apiClient.interceptors.response.use(
     const version=response.headers['x-sicom-permisos-version'];
     const actual=useAuthStore.getState();
     const llave=String(actual.empresaId)+':'+String(actual.usuarioId)+':'+String(version);
-    if(typeof version==='string' && versionPermisos!==llave && response.config.url!=='/permisos-empresa/sesion' && response.config.headers?.Authorization==='Bearer '+actual.accessToken) {
+    if(typeof version==='string' && versionPermisos!==llave && response.config.url!=='/permisos-empresa/estado-sesion' && response.config.headers?.Authorization==='Bearer '+actual.accessToken) {
       versionPermisos=llave;
-      void apiClient.get<string[]>('/permisos-empresa/sesion').then(r=>{
+      void apiClient.get<{permisos:string[];roles:string[];esAdministradorTotal:boolean}>('/permisos-empresa/estado-sesion').then(r=>{
         const ahora=useAuthStore.getState();
-        if(ahora.empresaId===actual.empresaId&&ahora.usuarioId===actual.usuarioId)useAuthStore.setState({permisos:r.data});
+        if(ahora.empresaId===actual.empresaId&&ahora.usuarioId===actual.usuarioId)useAuthStore.setState(r.data);
       }).catch(()=>{versionPermisos='';});
     }
     return response;

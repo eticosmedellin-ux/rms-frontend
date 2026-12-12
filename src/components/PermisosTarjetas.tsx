@@ -4,7 +4,7 @@ type Permiso={id:number;modulo:string;accion:string;codigo:string;descripcion?:s
 const iconos:Record<string,typeof Package>={RESTAURANTE:UtensilsCrossed,VENTAS:ShoppingCart,INVENTARIO:Boxes,CAJA:Wallet,GASTOS:Wallet,USUARIOS:Users,CONFIGURACION:Settings,REPORTES:FileText,ALERTAS:Bell,SERVICIOS_CITAS:Calendar};
 export function PermisosTarjetas({permisos,seleccion,onChange}:{permisos:Permiso[];seleccion:number[];onChange:(ids:number[])=>void}){
  const [editando,setEditando]=useState<string|null>(null);
- const grupos:Record<string,Permiso[]>={};for(const p of permisos)(grupos[p.modulo]??=[]).push(p);
+ const grupos:Record<string,Permiso[]>={};for(const p of permisos)(grupos[p.modulo==='CLIENTES'?'VENTAS':p.modulo==='NUCLEO'?'CONFIGURACION':p.modulo]??=[]).push(p);
  function todos(ids:number[]){const completos=ids.every(id=>seleccion.includes(id));onChange(completos?seleccion.filter(id=>!ids.includes(id)):[...new Set([...seleccion,...ids])]);}
  return <div className="space-y-3"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
  {Object.entries(grupos).sort(([a],[b])=>a.localeCompare(b)).map(([m,ps])=>{const lista=ps??[],ids=lista.map(p=>p.id),n=ids.filter(id=>seleccion.includes(id)).length,Icon=iconos[m]??Package;return <div key={m} className={`rounded-xl border p-3 ${n===ids.length?'border-emerald-400 bg-emerald-50':n?'border-amber-300 bg-amber-50':'border-ink-100 bg-white'}`}>

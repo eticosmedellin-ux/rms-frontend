@@ -99,20 +99,18 @@ export function useModulosInicio(){
           incluidaEnPlanDirecta(miPlan?.rutasHabilitadas, 'servicios-citas') ||
           incluidaEnPlanDirecta(miPlan?.rutasHabilitadas, 'servicios-ordenes');
         const tienePermisoServicios =
-          esAdministradorTotal || puedeVerServiciosCitas(permisos, miPlan?.rutasHabilitadas) || puedeVerServiciosOrdenes(permisos, miPlan?.rutasHabilitadas);
+          puedeVerServiciosCitas(permisos, miPlan?.rutasHabilitadas) || puedeVerServiciosOrdenes(permisos, miPlan?.rutasHabilitadas);
         return enPlan && tienePermisoServicios;
       }
       // El administrador general de la empresa siempre ve todo lo que el PLAN permite,
       // sin depender de si el permiso puntual quedó bien sincronizado en su rol.
-      const tienePermiso = esAdministradorTotal || puedeVerRuta(permisos, item.to);
+      const tienePermiso = puedeVerRuta(permisos, item.to);
       return tienePermiso && incluidaEnPlan(miPlan?.rutasHabilitadas, item.to);
     }).flatMap(item=>{
       if(item.to==='/servicios'&&(fichas?.['/servicios?tab=citas']||fichas?.['/servicios?tab=ordenes'])){
         const servicios=[
-          {to:'/servicios?tab=citas',label:'Citas',visible:esSuperadmin||puedeVerServiciosCitas(permisos,miPlan?.rutasHabilitadas)||
-            esAdministradorTotal&&incluidaEnPlanDirecta(miPlan?.rutasHabilitadas,'servicios-citas')},
-          {to:'/servicios?tab=ordenes',label:'Órdenes de trabajo',visible:esSuperadmin||puedeVerServiciosOrdenes(permisos,miPlan?.rutasHabilitadas)||
-            esAdministradorTotal&&incluidaEnPlanDirecta(miPlan?.rutasHabilitadas,'servicios-ordenes')},
+          {to:'/servicios?tab=citas',label:'Citas',visible:esSuperadmin||puedeVerServiciosCitas(permisos,miPlan?.rutasHabilitadas)},
+          {to:'/servicios?tab=ordenes',label:'Órdenes de trabajo',visible:esSuperadmin||puedeVerServiciosOrdenes(permisos,miPlan?.rutasHabilitadas)},
         ];
         return servicios.filter(s=>s.visible).map(s=>({...item,to:s.to,label:fichas?.[s.to]?.nombre??s.label,fichaIcono:fichas?.[s.to]?.icono}));
       }

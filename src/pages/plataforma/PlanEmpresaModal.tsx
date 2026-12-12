@@ -1,9 +1,10 @@
+import {useQueryClient} from '@tanstack/react-query';
 import {PermisosTarjetas} from '@/components/PermisosTarjetas';
 import {usePermisos} from '@/hooks/useNucleo';
 import {apiClient} from '@/api/client';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
-import { useCatalogoRutas, usePlanEmpresa, useActualizarPlanEmpresa } from '@/hooks/usePlataforma';
+import { useCatalogoRutas, usePlanEmpresa } from '@/hooks/usePlataforma';
 import { LoadingState } from '@/components/ui/States';
 import { getApiErrorMessage } from '@/api/errors';
 import { Loader2 } from 'lucide-react';
@@ -29,8 +30,9 @@ export function PlanEmpresaModal({
   empresaNombre: string;
 }) {
   const { data: catalogo, isLoading: cargandoCatalogo } = useCatalogoRutas();
+  const queryClient=useQueryClient();
+  const [guardando,setGuardando]=useState(false);
   const { data: plan, isLoading: cargandoPlan } = usePlanEmpresa(empresaId);
-  const actualizar = useActualizarPlanEmpresa();
 
   const {data:permisos}=usePermisos();
   const [permisosListos,setPermisosListos]=useState(false);
@@ -77,6 +79,12 @@ export function PlanEmpresaModal({
 
   function aplicarPlantilla(nombre: string) {
     setNombrePlan(nombre);
+    if(nombre==='Empresarial')setIds((permisos??[]).map(p=>p.id));
+    else {
+      const mapa:Record<string,string[]>={ventas:['VENTAS','CLIENTES','CAJA'],productos:['INVENTARIO'],proveedores:['COMPRAS'],usuarios:['USUARIOS'],restaurante:['RESTAURANTE'],'servicios-citas':['SERVICIOS_CITAS'],'servicios-ordenes':['SERVICIOS_ORDENES'],gastos:['GASTOS'],reportes:['REPORTES'],'tipos-descuento':['DESCUENTOS']};
+      const modulos=new Set(['NUCLEO','CONFIGURACION',...(PLANTILLAS[nombre]??[]).flatMap(r=>mapa[r]??[])]);
+      setIds((permisos??[]).filter(p=>modulos.has(p.modulo)).map(p=>p.id));
+    }
     if (nombre === 'Empresarial') {
       setRutas(new Set((catalogo ?? []).map((r) => r.ruta)));
     } else {
@@ -85,13 +93,14 @@ export function PlanEmpresaModal({
   }
 
   async function handleGuardar() {
-    if (!empresaId) return;
+    if (!empresaId||guardando) return;
+    setGuardando(true);
     setError(null);
     setGuardado(false);
     try {
-      await actualizar.mutateAsync({
-        empresaId,
-        data: {
+      await apiClient.put('/permisos-empresa/'+empresaId+'/configuracion',{
+        permisoIds:ids,
+        plan: {
           nombrePlan,
           estadoLicencia,
           maxSucursales: maxSucursales ? Number(maxSucursales) : null,
@@ -99,11 +108,13 @@ export function PlanEmpresaModal({
           rutasHabilitadas: Array.from(rutas),
         },
       });
-      await apiClient.put('/permisos-empresa/'+empresaId,{permisoIds:ids});
+
+      await queryClient.invalidateQueries({queryKey:["plan-empresa",empresaId]});
+      await queryClient.invalidateQueries({queryKey:["plataforma-empresas"]});
       setGuardado(true);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo guardar el plan'));
-    }
+    } finally {setGuardando(false);}
   }
 
   const cargando = cargandoCatalogo || cargandoPlan;
@@ -182,10 +193,10 @@ export function PlanEmpresaModal({
             </button>
             <button
               onClick={handleGuardar}
-              disabled={actualizar.isPending||cargandoPermisos||!permisos||!permisosListos}
+              disabled={guardando||cargandoPermisos||!permisos||!permisosListos}
               className="flex items-center gap-2 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:opacity-60"
             >
-              {actualizar.isPending && <Loader2 size={16} className="animate-spin" />}
+              {guardando && <Loader2 size={16} className="animate-spin" />}
               Guardar plan
             </button>
           </div>

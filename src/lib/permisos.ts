@@ -43,7 +43,7 @@ export function incluidaEnPlanDirecta(rutasHabilitadas: string[] | undefined, ru
 }
 
 export function moduloDePermiso(codigoPermiso: string): string {
-  return codigoPermiso.split('_')[0];
+  return ['SERVICIOS_CITAS','SERVICIOS_ORDENES'].find(m=>codigoPermiso.startsWith(m+'_')) ?? codigoPermiso.split('_')[0];
 }
 
 export function puedeVerModulo(permisos: string[], modulo: string): boolean {
@@ -98,4 +98,11 @@ export function permisoIncluidoEnPlan(rutasHabilitadas: string[] | undefined, mo
   const ruta = MODULO_A_RUTA[moduloPermiso];
   if (!ruta) return true;
   return incluidaEnPlan(rutasHabilitadas, ruta);
+}
+
+/** Mismo techo de empresa y restricciones de pestañas que comprueba el backend. */
+export function pestanaPermitida(permisos:string[],autorizados:string[]|undefined,modulo:string,id:string,superadmin=false):boolean{
+ if(superadmin)return true;
+ const codigo=modulo+'_TAB_'+id.toUpperCase().replaceAll('-','_');
+ return !!autorizados?.includes(codigo)&&(permisos.includes(codigo)||!permisos.includes(modulo+'_PESTANAS'));
 }

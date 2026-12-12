@@ -14,7 +14,8 @@ import type {
 
 // --- Clientes ---
 export function useClientes() {
-  return useQuery({ queryKey: ['clientes'], queryFn: posApi.listarClientes });
+  const empresa=useAuthStore(s=>s.empresaId),usuario=useAuthStore(s=>s.usuarioId);
+  return useQuery({ queryKey: ['clientes',empresa,usuario], queryFn: posApi.listarClientes,enabled:!!empresa&&!!usuario,retry:false });
 }
 
 export function useEstadoCuentaCliente(clienteId: number | null) {

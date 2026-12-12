@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import {useAuthStore} from '@/stores/authStore';
+import {useSicom,permitido} from '@/features/sicom/api';
 import { Plus, Pencil, FileSpreadsheet } from 'lucide-react';
 import { useClientes, useCrearCliente, useActualizarCliente } from '@/hooks/usePos';
 import { LoadingState, EmptyState } from '@/components/ui/States';
@@ -11,7 +13,10 @@ import type { Empresa } from '@/types/gestion';
 import type { Cliente } from '@/types/pos';
 
 export function ClientesTab() {
-  const { data: clientes, isLoading } = useClientes();
+  const { data: clientes, isLoading, error, refetch } = useClientes();
+  const auth=useAuthStore();
+  const {data:config}=useSicom();
+  const puedeEditar=auth.esSuperadmin||permitido(config,"REGISTRAR_CLIENTE");
   const { data: empresa } = useEmpresa();
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Cliente | null>(null);
@@ -45,6 +50,7 @@ export function ClientesTab() {
           {clientes?.length === 1 ? '' : 's'}
         </p>
         <button
+          disabled={!puedeEditar} title={puedeEditar?"Nuevo cliente":"Requiere permiso: CLIENTES_CREAR"}
           onClick={abrirCrear}
           className="flex items-center gap-1.5 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700"
         >
@@ -53,7 +59,7 @@ export function ClientesTab() {
         </button>
       </div>
 
-      {isLoading ? (
+      {error ? <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm">{getApiErrorMessage(error)} <button onClick={()=>void refetch()}>Reintentar</button></div> : isLoading ? (
         <LoadingState />
       ) : clientes && clientes.length > 0 ? (
         <div className="overflow-x-auto rounded-xl border border-ink-100 bg-white shadow-card">
@@ -92,6 +98,7 @@ export function ClientesTab() {
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       <button
+                        disabled={!puedeEditar}
                         onClick={() => abrirEditar(c)}
                         title="Editar cliente"
                         className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
