@@ -1,6 +1,7 @@
 /** Mapea cada ítem de navegación al módulo de permisos que lo protege en el backend.
  *  Debe reflejar exactamente RUTA_A_MODULO de ModuloAuthorizationFilter.java. */
 export const RUTA_A_MODULO: Record<string, string> = {
+  '/marketing': 'MARKETING',
   '/inventario': 'INVENTARIO',
   '/compras': 'COMPRAS',
   '/pos': 'VENTAS', // el POS usa endpoints de ventas, caja y clientes; VENTAS es el más representativo
@@ -60,6 +61,7 @@ export function puedeVerRuta(permisos: string[], ruta: string): boolean {
  *  el enforcement real y preciso vive en el backend (ModuloAuthorizationFilter); esto solo
  *  evita mostrar en el menú una página cuyo plan claramente no la incluye. */
 export const RUTA_A_PLAN: Record<string, string> = {
+  '/marketing': 'marketing',
   '/pos': 'ventas',
   '/documentos': 'documentos-caja',
   '/descuentos': 'tipos-descuento',

@@ -1,7 +1,7 @@
 import {useState} from 'react';
-import {Pencil,Package,UtensilsCrossed,ShoppingCart,Boxes,Wallet,Users,Settings,FileText,Bell,Calendar} from 'lucide-react';
+import {Pencil,Package,UtensilsCrossed,ShoppingCart,Boxes,Wallet,Users,Settings,FileText,Bell,Calendar,Megaphone} from 'lucide-react';
 type Permiso={id:number;modulo:string;accion:string;codigo:string;descripcion?:string|null};
-const iconos:Record<string,typeof Package>={RESTAURANTE:UtensilsCrossed,VENTAS:ShoppingCart,INVENTARIO:Boxes,CAJA:Wallet,GASTOS:Wallet,USUARIOS:Users,CONFIGURACION:Settings,REPORTES:FileText,ALERTAS:Bell,SERVICIOS_CITAS:Calendar};
+const iconos:Record<string,typeof Package>={MARKETING:Megaphone,RESTAURANTE:UtensilsCrossed,VENTAS:ShoppingCart,INVENTARIO:Boxes,CAJA:Wallet,GASTOS:Wallet,USUARIOS:Users,CONFIGURACION:Settings,REPORTES:FileText,ALERTAS:Bell,SERVICIOS_CITAS:Calendar};
 export function PermisosTarjetas({permisos,seleccion,onChange}:{permisos:Permiso[];seleccion:number[];onChange:(ids:number[])=>void}){
  const [editando,setEditando]=useState<string|null>(null);
  const grupos:Record<string,Permiso[]>={};for(const p of permisos)(grupos[p.modulo==='CLIENTES'?'VENTAS':p.modulo==='NUCLEO'?'CONFIGURACION':p.modulo]??=[]).push(p);

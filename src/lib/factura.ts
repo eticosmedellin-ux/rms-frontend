@@ -1,3 +1,4 @@
+import {apiClient} from '@/api/client';
 import type { Venta } from '@/types/pos';
 import type { EmpresaDocumento as Empresa } from '@/types/gestion';
 import { estiloPagina } from '@/lib/tamanoImpresion';
@@ -8,10 +9,12 @@ import { estiloPagina } from '@/lib/tamanoImpresion';
  *  `cufe`: cuando la facturación electrónica (DIAN) esté conectada, pásalo aquí — el QR
  *  usará ese código real de verificación en vez del genérico interno. Mientras tanto,
  *  cada factura ya sale con su propio QR independiente (código interno de trazabilidad). */
-export function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string) {
+export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string) {
+  cufe=cufe||venta.cufe||undefined;
   const ventana = window.open('', '_blank', 'width=820,height=1000');
   if (!ventana) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
 
+  if(!venta.facturaDigitalToken){try{const r=await apiClient.get<{token:string}>(`/ventas/${venta.id}/factura-inteligente`);venta={...venta,facturaDigitalToken:r.data.token};}catch{ventana.close();window.alert('No se pudo preparar la factura digital. Revisa la conexión y tus permisos de consulta.');return;}}
   ventana.document.write(construirHtmlFactura(venta, empresa, cufe));
   ventana.document.close();
   ventana.focus();
@@ -23,6 +26,7 @@ export function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string) {
  *  independiente por cada una, listo para escanear/verificar aunque todavía no haya DIAN. */
 function contenidoQr(venta: Venta, empresa: Empresa, cufe?: string): string {
   if (cufe) return cufe;
+  if(venta.facturaDigitalToken)return window.location.origin+'/factura-digital/'+venta.facturaDigitalToken;
   const nit = empresa.nit ?? 'SIN-NIT';
   const numero = venta.numeroFactura || venta.numero;
   return `SICOM|NIT:${nit}|FACTURA:${numero}|FECHA:${venta.fecha}|TOTAL:${venta.total}|VENTA:${venta.id}`;
@@ -256,7 +260,8 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
       <div class="numero">${escapeHtml(numero)}</div>
       <div class="fecha">${fecha}</div>
       ${!esFacturaFormal ? '<div class="aviso-no-formal">Sin factura formal</div>' : ''}
-      <img class="qr-factura" src="${urlQr(contenidoQr(venta, empresa, cufe))}" alt="Código QR de verificación" />
+      <img class="qr-factura" src="${!cufe&&venta.facturaDigitalToken?(import.meta.env.VITE_API_BASE_URL??'/api')+'/marketing/publico/'+encodeURIComponent(venta.facturaDigitalToken)+'/qr':urlQr(contenidoQr(venta,empresa,cufe))}" alt="Código QR de verificación" />
+      ${cufe&&venta.facturaDigitalToken?`<p>Factura digital y beneficios</p><img class="qr-factura" src="${(import.meta.env.VITE_API_BASE_URL??'/api')+'/marketing/publico/'+encodeURIComponent(venta.facturaDigitalToken)+'/qr'}" alt="QR comercial independiente" />`:''}
     </div>
   </div>
 

@@ -1,3 +1,4 @@
+import {FacturaCompraDocumento} from './FacturaCompraDocumento';
 import {usePestanas} from '@/hooks/usePestanas';
 import {ImportarComprasXml} from './ImportarComprasXml';
 import { useSearchParams } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { OrdenesCompraTab } from '@/pages/compras/OrdenesCompraTab';
 import { FacturasCuentasTab } from '@/pages/compras/FacturasCuentasTab';
 
 const TABS = [
+  {id:'documento',label:'Factura de compra'},
   {id:'xml',label:'Importar XML'},
   { id: 'proveedores', label: 'Proveedores' },
   { id: 'ordenes', label: 'Órdenes de compra' },
@@ -49,6 +51,7 @@ export default function ComprasPage() {
       </div>
 
       <div className="mt-5">
+        {tab === 'documento'&&<FacturaCompraDocumento/>}
         {tab === 'xml'&&<ImportarComprasXml/>}
         {tab === 'proveedores' && <ProveedoresTab />}
         {tab === 'ordenes' && <OrdenesCompraTab />}

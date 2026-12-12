@@ -24,6 +24,7 @@ import {
   Landmark,
   Bike,
 
+  Megaphone,
   Briefcase,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
@@ -42,6 +43,7 @@ const NAV_GROUPS_DEF: { titulo: string | null; items: NavItem[] }[] = [
     items: [
       { to: '/pos', label: 'Punto de venta', icon: Store },
       { to: '/documentos', label: 'Documentos', icon: FileStack },
+      { to: '/marketing', label: 'Marketing', icon: Megaphone },
       { to: '/descuentos', label: 'Descuentos e impuestos', icon: Tag },
     ],
   },

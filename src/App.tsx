@@ -14,6 +14,8 @@ const MenuPublicoPage=lazy(()=>import('@/pages/MenuPublicoPage'));
 const DashboardPage=lazy(()=>import('@/pages/DashboardPage'));
 const NotFoundPage=lazy(()=>import('@/pages/NotFoundPage'));
 const InventarioPage=lazy(()=>import('@/pages/inventario/InventarioPage'));
+const MarketingPage=lazy(()=>import('@/pages/marketing/MarketingPage'));
+const FacturaDigitalPage=lazy(()=>import('@/pages/marketing/FacturaDigitalPage'));
 const ComprasPage=lazy(()=>import('@/pages/compras/ComprasPage'));
 const PosPage=lazy(()=>import('@/pages/pos/PosPage'));
 const GastosPage=lazy(()=>import('@/pages/gastos/GastosPage'));
@@ -35,7 +37,7 @@ const DomiciliosPage=lazy(()=>import('@/pages/domicilios/DomiciliosPage'));
 const AppMeseroPage=lazy(()=>import('@/pages/restaurante/AppMeseroPage'));
 const AppCocinaPage=lazy(()=>import('@/pages/restaurante/AppCocinaPage'));
 
-const modulos=[{path:"/dashboard",element:<DashboardPage/>},{path:"/inventario",element:<InventarioPage/>},{path:"/compras",element:<ComprasPage/>},{path:"/pos",element:<PosPage/>},{path:"/descuentos",element:<DescuentosPage/>},{path:"/documentos",element:<DocumentosPage/>},{path:"/contabilidad",element:<ContabilidadPage/>},{path:"/mis-clientes-contables",element:<MisClientesContablesPage/>},{path:"/nomina",element:<NominaPage/>},{path:"/restaurante",element:<RestaurantePage/>},{path:"/servicios",element:<ServiciosPage/>},{path:"/prestamos",element:<PrestamosPage/>},{path:"/domicilios",element:<DomiciliosPage/>},{path:"/gastos",element:<GastosPage/>},{path:"/reportes",element:<ReportesPage/>},{path:"/alertas",element:<AlertasPage/>},{path:"/administracion",element:<AdministracionPage/>},{path:"/aplicaciones",element:<TiendaAplicaciones/>},{path:"/configuracion",element:<ConfiguracionPage/>},{path:"/plataforma",element:<PlataformaPage/>}];
+const modulos=[{path:"/marketing",element:<MarketingPage/>},{path:"/dashboard",element:<DashboardPage/>},{path:"/inventario",element:<InventarioPage/>},{path:"/compras",element:<ComprasPage/>},{path:"/pos",element:<PosPage/>},{path:"/descuentos",element:<DescuentosPage/>},{path:"/documentos",element:<DocumentosPage/>},{path:"/contabilidad",element:<ContabilidadPage/>},{path:"/mis-clientes-contables",element:<MisClientesContablesPage/>},{path:"/nomina",element:<NominaPage/>},{path:"/restaurante",element:<RestaurantePage/>},{path:"/servicios",element:<ServiciosPage/>},{path:"/prestamos",element:<PrestamosPage/>},{path:"/domicilios",element:<DomiciliosPage/>},{path:"/gastos",element:<GastosPage/>},{path:"/reportes",element:<ReportesPage/>},{path:"/alertas",element:<AlertasPage/>},{path:"/administracion",element:<AdministracionPage/>},{path:"/aplicaciones",element:<TiendaAplicaciones/>},{path:"/configuracion",element:<ConfiguracionPage/>},{path:"/plataforma",element:<PlataformaPage/>}];
 
 export default function App() {
   return (
@@ -46,10 +48,11 @@ export default function App() {
       <Route path="/registro" element={<RegistroEmpresaPage />} />
       <Route path="/olvide-password" element={<OlvidePasswordPage />} />
       <Route path="/restablecer" element={<RestablecerPasswordPage />} />
+      <Route path="/factura-digital/:token" element={<FacturaDigitalPage/>} />
       <Route path="/menu" element={<MenuPublicoPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout modulos={modulos} />}><Route path="/" element={null}/><Route path="/dashboard" element={null}/><Route path="/inventario" element={null}/><Route path="/compras" element={null}/><Route path="/pos" element={null}/><Route path="/descuentos" element={null}/><Route path="/documentos" element={null}/><Route path="/contabilidad" element={null}/><Route path="/mis-clientes-contables" element={null}/><Route path="/nomina" element={null}/><Route path="/restaurante" element={null}/><Route path="/servicios" element={null}/><Route path="/prestamos" element={null}/><Route path="/domicilios" element={null}/><Route path="/gastos" element={null}/><Route path="/reportes" element={null}/><Route path="/alertas" element={null}/><Route path="/administracion" element={null}/><Route path="/aplicaciones" element={null}/><Route path="/configuracion" element={null}/><Route path="/plataforma" element={null}/>
+        <Route element={<AppLayout modulos={modulos} />}><Route path="/" element={null}/><Route path="/dashboard" element={null}/><Route path="/inventario" element={null}/><Route path="/marketing" element={null}/><Route path="/compras" element={null}/><Route path="/pos" element={null}/><Route path="/descuentos" element={null}/><Route path="/documentos" element={null}/><Route path="/contabilidad" element={null}/><Route path="/mis-clientes-contables" element={null}/><Route path="/nomina" element={null}/><Route path="/restaurante" element={null}/><Route path="/servicios" element={null}/><Route path="/prestamos" element={null}/><Route path="/domicilios" element={null}/><Route path="/gastos" element={null}/><Route path="/reportes" element={null}/><Route path="/alertas" element={null}/><Route path="/administracion" element={null}/><Route path="/aplicaciones" element={null}/><Route path="/configuracion" element={null}/><Route path="/plataforma" element={null}/>
         </Route>
 
         {/* Apps simplificadas de pantalla completa — protegidas por sesión, pero SIN el
