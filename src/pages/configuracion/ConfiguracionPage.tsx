@@ -1,6 +1,5 @@
 import {apiClient} from '@/api/client';
-import {useOpcionesCarrito} from '@/hooks/useOpcionesCarrito';
-import {useQueryClient} from '@tanstack/react-query';
+import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {useSearchParams} from 'react-router-dom';
 import {GestionUsuarios} from '@/features/sicom/GestionUsuarios';
 import {useAuthStore} from '@/stores/authStore';
@@ -793,14 +792,12 @@ function SistemaCard() {
 }
 
 function VentasGeneralCard() {
-  const {data:opciones}=useOpcionesCarrito();
-  const [extras,setExtras]=useState({reserva:true,formula:true,comprobantes:true});
-  useEffect(()=>{if(opciones)setExtras(opciones);},[opciones]);
+  type ConfiguracionVentas={permitirStockNegativo:boolean;confirmarAntesDeVenta:boolean;exigirSoporteTransferencia:boolean;reserva:boolean;formula:boolean;comprobantes:boolean};
+  const empresaId=useAuthStore(s=>s.empresaId);const usuarioId=useAuthStore(s=>s.usuarioId);
   const qc=useQueryClient();
-
-  const { data: empresa, isLoading } = useEmpresa();
-  const actualizar = useActualizarEmpresa();
-
+  const [extras,setExtras]=useState({reserva:true,formula:true,comprobantes:true});
+  const configuracion=useQuery({queryKey:['configuracion-ventas',empresaId,usuarioId],enabled:!!empresaId,refetchOnWindowFocus:false,retry:false,queryFn:async()=>(await apiClient.get<ConfiguracionVentas>('/opciones-carrito/configuracion-ventas')).data});
+  const actualizar=useMutation({mutationFn:async()=>(await apiClient.put<ConfiguracionVentas>('/opciones-carrito/configuracion-ventas',{permitirStockNegativo,confirmarAntesDeVenta,exigirSoporteTransferencia,...extras})).data});
   const [permitirStockNegativo, setPermitirStockNegativo] = useState(false);
   const [confirmarAntesDeVenta, setConfirmarAntesDeVenta] = useState(false);
   const [exigirSoporteTransferencia, setExigirSoporteTransferencia] = useState(true);
@@ -808,27 +805,30 @@ function VentasGeneralCard() {
   const [guardado, setGuardado] = useState(false);
 
   useEffect(() => {
-    if (empresa) {
-      setPermitirStockNegativo(empresa.permitirStockNegativo);
-      setConfirmarAntesDeVenta(empresa.confirmarAntesDeVenta);
-      setExigirSoporteTransferencia(empresa.exigirSoporteTransferencia !== false);
-    }
-  }, [empresa]);
+    const c=configuracion.data;
+    if(c){setPermitirStockNegativo(c.permitirStockNegativo);setConfirmarAntesDeVenta(c.confirmarAntesDeVenta);setExigirSoporteTransferencia(c.exigirSoporteTransferencia);setExtras({reserva:c.reserva,formula:c.formula,comprobantes:c.comprobantes});}
+  },[configuracion.data]);
 
   async function handleGuardar() {
     setError(null);
     setGuardado(false);
-    if (!empresa) return;
+    if(!configuracion.data||configuracion.isFetching||actualizar.isPending){setError('Espera a que se carguen las opciones antes de guardar');return;}
     try {
-      await actualizar.mutateAsync({ nombre: empresa.nombre, permitirStockNegativo, confirmarAntesDeVenta,
-        exigirSoporteTransferencia: exigirSoporteTransferencia !== (empresa.exigirSoporteTransferencia !== false) ? exigirSoporteTransferencia : undefined });
-      await apiClient.put('/opciones-carrito',extras);await qc.invalidateQueries({queryKey:['opciones-carrito']});setGuardado(true);window.dispatchEvent(new Event('sicom-config-guardada'));
+      const resultado=await actualizar.mutateAsync();
+      if(useAuthStore.getState().empresaId!==empresaId||useAuthStore.getState().usuarioId!==usuarioId)return;
+      qc.setQueryData(['configuracion-ventas',empresaId,usuarioId],resultado);
+      qc.setQueryData(['opciones-carrito',empresaId],{reserva:resultado.reserva,formula:resultado.formula,comprobantes:resultado.comprobantes});
+      const anterior=qc.getQueryData<Record<string,unknown>>(['empresa']);
+      if(anterior?.id===empresaId)qc.setQueryData(['empresa'],{...anterior,permitirStockNegativo:resultado.permitirStockNegativo,confirmarAntesDeVenta:resultado.confirmarAntesDeVenta,exigirSoporteTransferencia:resultado.exigirSoporteTransferencia});
+      await qc.invalidateQueries({queryKey:['opciones-carrito',empresaId]});
+      setGuardado(true);window.dispatchEvent(new Event('sicom-config-guardada'));
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo guardar la configuración de ventas'));
     }
   }
 
-  if (isLoading) return <LoadingState />;
+  if(configuracion.isPending)return <LoadingState/>;
+  if(configuracion.isError)return <div role="alert" className="rounded-xl border bg-white p-5 text-danger-600"><p>{getApiErrorMessage(configuracion.error,'No se pudo cargar Configuración: Ventas')}</p><button className="mt-2 underline" onClick={()=>void configuracion.refetch()}>Reintentar</button></div>;
 
   return (
     <div className="rounded-xl border border-ink-100 bg-white p-5 shadow-card">
@@ -890,7 +890,7 @@ function VentasGeneralCard() {
 
       <button
         onClick={handleGuardar}
-        disabled={actualizar.isPending}
+        disabled={actualizar.isPending||configuracion.isFetching||!configuracion.data}
         className="mt-4 flex items-center gap-2 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:opacity-60"
       >
         {actualizar.isPending && <Loader2 size={16} className="animate-spin" />}
