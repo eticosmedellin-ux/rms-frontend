@@ -2,7 +2,7 @@ import {useEnvioCliente} from '@/hooks/usePestanas';
 import { useState } from 'react';
 import { Mail, Loader2, Download, X } from 'lucide-react';
 import { useEnviarFacturaPorCorreo } from '@/hooks/usePos';
-import { useEmpresa } from '@/hooks/useGestion';
+import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { abrirFactura } from '@/lib/factura';
 import { getApiErrorMessage } from '@/api/errors';
 import type { Venta } from '@/types/pos';
@@ -10,7 +10,8 @@ import type { Venta } from '@/types/pos';
 /** Botón + panel de "Compartir" para una venta: permite mandarla a CUALQUIER correo
  *  (no solo al del cliente ya registrado, que es opcional) y también descargar/imprimir. */
 export function CompartirFacturaModal({ venta, onClose }: { venta: Venta; onClose: () => void }) {
-  const { data: empresa } = useEmpresa();
+  const empresaDocumento=useEmpresa();
+  const empresa=empresaDocumento.data;
   const enviar = useEnviarFacturaPorCorreo();
   const puedeEnviar=useEnvioCliente('VENTAS');
   const [correo, setCorreo] = useState('');
@@ -57,6 +58,7 @@ export function CompartirFacturaModal({ venta, onClose }: { venta: Venta; onClos
           </span>
         </label>
 
+        {empresaDocumento.isError&&<p role="alert" className="text-sm text-danger-600">{getApiErrorMessage(empresaDocumento.error,'No se pudieron cargar los datos de impresión')} <button className="underline" onClick={()=>void empresaDocumento.refetch()}>Reintentar</button></p>}
         {error && <div className="mt-3 rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}
         {enviado && !error && (
           <div className="mt-3 rounded-lg bg-success-50 px-3 py-2.5 text-sm text-success-600">

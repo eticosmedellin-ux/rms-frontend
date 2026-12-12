@@ -259,3 +259,6 @@ export interface FacturaElectronicaEstado {
   intentos: number;
   ultimoIntentoEn: string | null;
 }
+
+/** Datos de impresión y opciones operativas; no permite editar configuración empresarial. */
+export type EmpresaDocumento = Pick<Empresa, 'id'|'nombre'|'nombreComercial'|'nit'|'logoUrl'|'moneda'|'zonaHoraria'|'direccion'|'telefono'|'email'|'tamanoImpresion'|'anchoPersonalizadoMm'|'altoPersonalizadoMm'|'mensajeAgradecimiento'|'infoAdicionalDocumentos'|'ciudad'|'sitioWeb'|'facebook'|'instagram'|'whatsapp'|'bancoNombre'|'bancoTipoCuenta'|'bancoNumeroCuenta'|'bancoTitular'|'confirmarAntesDeVenta'|'exigirSoporteTransferencia'>;

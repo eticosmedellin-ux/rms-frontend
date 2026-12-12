@@ -15,7 +15,7 @@ import { useCombos } from '@/hooks/useCombos';
 import { useClientes } from '@/hooks/usePos';
 import { useCajaAbierta, useRegistrarVenta } from '@/hooks/usePos';
 import { useTiposDescuento } from '@/hooks/useDescuentos';
-import { useEmpresa } from '@/hooks/useGestion';
+import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { usePosStore } from '@/stores/posStore';
 import { getApiErrorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/ui/States';
@@ -86,7 +86,8 @@ export function VenderTab() {
   const { data: stockSucursal } = useStockSucursal(sucursalId);
   const { data: clientes } = useClientes();
   const { data: tiposDescuento } = useTiposDescuento();
-  const { data: empresa } = useEmpresa();
+  const empresaDocumento=useEmpresa();
+  const empresa=empresaDocumento.data;
   const registrarVenta = useRegistrarVenta();
   const [formulaBase64,setFormulaBase64]=useState<string>();
   const [comprobantesAdicionales,setComprobantesAdicionales]=useState<{nombre:string;tipo:string;base64:string}[]>([]);
@@ -773,9 +774,11 @@ export function VenderTab() {
         {ventaExitosa && (
           <div className="mt-3 space-y-2 rounded-lg bg-success-50 px-3 py-2.5 text-sm text-success-600">
             <p>{ventaExitosa}</p>
-            {ultimaVenta && empresa && permitido(sicom,'REIMPRIMIR') && (
+            {ultimaVenta&&empresaDocumento.isError&&<p role="alert" className="text-sm text-danger-600">{getApiErrorMessage(empresaDocumento.error,'La venta está guardada, pero faltan los datos de impresión.')} <button className="underline" onClick={()=>void empresaDocumento.refetch()}>Reintentar</button></p>}
+            {ultimaVenta && permitido(sicom,'REIMPRIMIR') && (
               <button
-                onClick={() => abrirFactura(ultimaVenta, empresa)}
+                disabled={!empresa}
+                onClick={() => {if(empresa)abrirFactura(ultimaVenta, empresa)}}
                 className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-success-700 shadow-sm hover:bg-success-100"
               >
                 <FileText size={14} />

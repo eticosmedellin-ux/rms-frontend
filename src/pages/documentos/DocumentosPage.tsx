@@ -1,9 +1,10 @@
+import {getApiErrorMessage} from '@/api/errors';
 import {DocumentosGestion} from '@/features/sicom/DocumentosGestion';
 import { useMemo, useState } from 'react';
 import { Search, FileText, Receipt, FileMinus, ReceiptText, CircleDollarSign } from 'lucide-react';
 import { useVentas } from '@/hooks/usePos';
 import { useDocumentosCaja, useRegistrarImpresion } from '@/hooks/useDocumentosCaja';
-import { useEmpresa } from '@/hooks/useGestion';
+import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { LoadingState, EmptyState } from '@/components/ui/States';
 import { abrirFactura } from '@/lib/factura';
 import { imprimirDocumentoCaja } from '@/lib/documentoCajaImpresion';
@@ -31,7 +32,8 @@ const TIPO_INFO: Record<TipoDocumentoUnificado, { label: string; icono: typeof F
 export default function DocumentosPage() {
   const { data: ventas, isLoading: cargandoVentas } = useVentas();
   const { data: documentosCaja, isLoading: cargandoDocumentos } = useDocumentosCaja();
-  const { data: empresa } = useEmpresa();
+  const empresaDocumento=useEmpresa();
+  const empresa=empresaDocumento.data;
   const registrarImpresion = useRegistrarImpresion();
 
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | TipoDocumentoUnificado>('TODOS');
@@ -91,6 +93,7 @@ export default function DocumentosPage() {
         </p>
       </div>
 
+      {empresaDocumento.isError&&<p role="alert" className="mb-3 text-danger-600">{getApiErrorMessage(empresaDocumento.error,'No se pudieron cargar los datos de impresión')} <button className="underline" onClick={()=>void empresaDocumento.refetch()}>Reintentar</button></p>}
       <DocumentosGestion/>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">

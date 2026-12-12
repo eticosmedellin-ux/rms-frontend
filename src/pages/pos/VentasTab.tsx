@@ -4,7 +4,7 @@ import {PreviewPago} from '@/components/ui/PreviewPago';
 import { useState } from 'react';
 import { Undo2, FileText, Loader2, CircleDollarSign, ChevronLeft, ChevronRight, Download, Mail, Share2 } from 'lucide-react';
 import { useVentasPaginado, useEnviarFacturaPorCorreo, useClientes } from '@/hooks/usePos';
-import { useEmpresa } from '@/hooks/useGestion';
+import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { useSucursales } from '@/hooks/useSucursales';
 import { useUsuarios } from '@/hooks/useNucleo';
 import { CompartirFacturaModal } from '@/pages/pos/CompartirFacturaModal';
@@ -39,7 +39,8 @@ export function VentasTab() {
   };
 
   const { data: paginaVentas, isLoading } = useVentasPaginado(pagina, TAMANO_PAGINA, filtros);
-  const { data: empresa } = useEmpresa();
+  const empresaDocumento=useEmpresa();
+  const empresa=empresaDocumento.data;
   const { data: clientes } = useClientes();
   const { data: sucursales } = useSucursales();
   const { data: usuarios } = useUsuarios();
@@ -61,6 +62,8 @@ export function VentasTab() {
 
   return (
     <div>
+      {empresaDocumento.isError&&<div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{getApiErrorMessage(empresaDocumento.error,'No se pudieron cargar los datos de impresión de la empresa. La venta permanece guardada.')}<button type="button" className="ml-2 underline" onClick={()=>void empresaDocumento.refetch()}>Reintentar</button></div>}
+
       <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-ink-100 bg-white p-4 shadow-card">
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-ink-600">Buscar (n.° venta o factura)</span>
@@ -170,9 +173,10 @@ export function VentasTab() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1"><AdjuntosVenta ventaId={v.id}/>
-                    {empresa && (
+                    {(
                       <button
-                        onClick={() => abrirFactura(v, empresa)}
+                        disabled={!empresa}
+                        onClick={() => {if(empresa)abrirFactura(v, empresa)}}
                         title={v.numeroFactura ? 'Descargar factura' : 'Descargar comprobante (sin facturar)'}
                         className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
                       >

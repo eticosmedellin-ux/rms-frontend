@@ -1,5 +1,5 @@
 import type { DocumentoCaja } from '@/types/pos';
-import type { Empresa } from '@/types/gestion';
+import type { EmpresaDocumento as Empresa } from '@/types/gestion';
 import { estiloPagina } from '@/lib/tamanoImpresion';
 
 /** Abre una ventana de impresión con el formato de recibo/comprobante/nota crédito.

@@ -1,5 +1,5 @@
 import type { Venta } from '@/types/pos';
-import type { Empresa } from '@/types/gestion';
+import type { EmpresaDocumento as Empresa } from '@/types/gestion';
 import { estiloPagina } from '@/lib/tamanoImpresion';
 
 /** Genera y abre una factura con diseño profesional en una ventana nueva, lista para
@@ -10,7 +10,7 @@ import { estiloPagina } from '@/lib/tamanoImpresion';
  *  cada factura ya sale con su propio QR independiente (código interno de trazabilidad). */
 export function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string) {
   const ventana = window.open('', '_blank', 'width=820,height=1000');
-  if (!ventana) return;
+  if (!ventana) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
 
   ventana.document.write(construirHtmlFactura(venta, empresa, cufe));
   ventana.document.close();
