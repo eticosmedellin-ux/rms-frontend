@@ -19,16 +19,14 @@ import {
   useCrearImpuesto,
   useEmpresa,
   useActualizarEmpresa,
-  useConfiguracionFacturacionElectronica,
-  useGuardarConfiguracionFacturacionElectronica,
 } from '@/hooks/useGestion';
 import { LoadingState, EmptyState } from '@/components/ui/States';
 import { getApiErrorMessage } from '@/api/errors';
 import { comprimirImagen } from '@/api/imagen';
 import { useTiposNegocioActivos } from '@/hooks/usePlataforma';
 
-const SECCIONES=[['empresa','Mi empresa'],['acceso','Cuenta y perfiles'],['pagos','Métodos de pago'],['redes','Redes y bancos'],['sistema','Sistema'],['ventas','Ventas'],['inventario','Inventario'],['impresion','Impresión'],['impuestos','Impuestos y categorías'],['facturacion','Facturación electrónica'],['fidelizacion','Fidelización'],['facturadores','Usuarios de facturación'],['tutorial','Tutoriales']] as const;
-const GRUPOS=[['Empresa y acceso',['empresa','acceso','redes']],['Operación',['pagos','ventas','inventario','impuestos','fidelizacion','facturadores']],['Documentos y sistema',['impresion','facturacion','sistema']],['Aprender a usar SICOM',['tutorial']]] as const;
+const SECCIONES=[['empresa','Mi empresa'],['acceso','Cuenta y perfiles'],['pagos','Métodos de pago'],['redes','Redes y bancos'],['sistema','Sistema'],['ventas','Ventas'],['inventario','Inventario'],['impresion','Impresión'],['impuestos','Impuestos y categorías'],['fidelizacion','Fidelización'],['facturadores','Usuarios de facturación'],['tutorial','Tutoriales']] as const;
+const GRUPOS=[['Empresa y acceso',['empresa','acceso','redes']],['Operación',['pagos','ventas','inventario','impuestos','fidelizacion','facturadores']],['Documentos y sistema',['impresion','sistema']],['Aprender a usar SICOM',['tutorial']]] as const;
 const DETALLES:Record<string,string>={empresa:'Identificación, contacto, logo y tipo de negocio',acceso:'Ingreso de empresa, contraseña y perfiles',pagos:'Medios disponibles para cobrar',redes:'Contacto, redes sociales y datos bancarios',sistema:'Idioma, moneda, zona horaria y tema',ventas:'Opciones del punto de venta',inventario:'Reglas generales de existencias',impresion:'Impresora, tiquetes, tamaño y contenido',impuestos:'Categorías, subcategorías, reglas y aplicación masiva',facturacion:'Proveedor y datos de facturación electrónica',fidelizacion:'Reglas y beneficios de clientes',facturadores:'Acciones de usuarios dedicados a facturar',tutorial:'Simuladores por módulo con datos de demostración'};
 export default function ConfiguracionPage() {
  const [params]=useSearchParams();
@@ -39,7 +37,7 @@ export default function ConfiguracionPage() {
  const seccion=SECCIONES.find(([id])=>id===seccionSolicitada&&permiteTab(id))?.[0]??SECCIONES.find(([id])=>permiteTab(id))?.[0]??'tutorial';
  useEffect(()=>{const listo=()=>setEditada(false);const salir=(e:BeforeUnloadEvent)=>{if(editada){e.preventDefault();e.returnValue='';}};const marcar=()=>setEditada(true);window.addEventListener('sicom-config-editada',marcar);window.addEventListener('sicom-config-guardada',listo);window.addEventListener('beforeunload',salir);return()=>{window.removeEventListener('sicom-config-editada',marcar);window.removeEventListener('sicom-config-guardada',listo);window.removeEventListener('beforeunload',salir);};},[editada]);
  const visibles=SECCIONES.filter(([id,nombre])=>permiteTab(id)&&normalizar(nombre+' '+DETALLES[SECCIONES.find(s=>s[1]===nombre)?.[0]??'']).includes(normalizar(busqueda)));
- const contenido=()=>{switch(seccion){case 'empresa':return <MiEmpresaCard/>;case 'acceso':return <><CuentaFotos/><AccesoEmpresaConfig/><PerfilesAdministrados/></>;case 'pagos':return <MetodosPagoCard/>;case 'redes':return <RedesYBancoCard/>;case 'sistema':return <SistemaCard/>;case 'ventas':return <VentasGeneralCard/>;case 'inventario':return <InventarioGeneralCard/>;case 'impresion':return <ImpresionCard/>;case 'impuestos':return <><ImpuestosCard/><ConfiguracionSicom seccion="impuestos"/></>;case 'facturacion':return <FacturacionElectronicaCard/>;case 'fidelizacion':return <ConfiguracionSicom seccion="fidelizacion"/>;case 'facturadores':return <ConfiguracionSicom seccion="facturadores"/>;case 'tutorial':return <CatalogoTutorial/>;}}
+ const contenido=()=>{switch(seccion){case 'empresa':return <MiEmpresaCard/>;case 'acceso':return <><CuentaFotos/><AccesoEmpresaConfig/><PerfilesAdministrados/></>;case 'pagos':return <MetodosPagoCard/>;case 'redes':return <RedesYBancoCard/>;case 'sistema':return <SistemaCard/>;case 'ventas':return <VentasGeneralCard/>;case 'inventario':return <InventarioGeneralCard/>;case 'impresion':return <ImpresionCard/>;case 'impuestos':return <><ImpuestosCard/><ConfiguracionSicom seccion="impuestos"/></>;case 'fidelizacion':return <ConfiguracionSicom seccion="fidelizacion"/>;case 'facturadores':return <ConfiguracionSicom seccion="facturadores"/>;case 'tutorial':return <CatalogoTutorial/>;}}
  return <div><h1 className="font-display text-2xl font-semibold text-ink-800">Configuración</h1><p className="mt-1 text-sm text-ink-400">Selecciona un tema para consultar y cambiar sus opciones.</p><div className="mt-6 grid gap-5 md:grid-cols-[240px_minmax(0,1fr)]"><aside className="rounded-xl border bg-white p-3 self-start md:sticky md:top-0"><label className="text-sm">Buscar opción<input className="input mt-2" value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Impuestos, acceso…"/></label><nav aria-label="Opciones de configuración" className="mt-3 flex flex-col gap-1">{GRUPOS.map(([grupo,ids])=><div key={grupo}>{visibles.some(([id])=>(ids as readonly string[]).includes(id))&&<p className="mb-1 mt-3 px-3 text-xs font-semibold text-ink-400">{grupo}</p>}{visibles.filter(([id])=>(ids as readonly string[]).includes(id)).map(([id,label])=><button key={id} aria-current={seccion===id?'page':undefined} onClick={()=>{if(seccion===id)return;if(editada&&!window.confirm('Hay cambios sin guardar. ¿Cambiar de sección y descartarlos?'))return;setEditada(false);setSeccion(id);}} className={`rounded-lg px-3 py-3 text-left text-sm ${seccion===id?'bg-ink-800 text-white':'hover:bg-ink-50 text-ink-700'}`}>{label}</button>)}</div>)}{!visibles.length&&<p className="p-2 text-sm">No hay opciones con ese nombre.</p>}</nav></aside><section key={seccion} className="min-w-0 space-y-5" onChange={()=>{if(seccion!=='tutorial')setEditada(true);}}><div><h2 className="font-display text-lg font-semibold">{SECCIONES.find(([id])=>id===seccion)?.[1]}</h2><p className="mt-1 text-sm text-ink-500">{DETALLES[seccion]}</p>{editada&&<p role="status" className="mt-2 text-xs text-amber-700">Cambios sin guardar. Usa el botón de guardar de esta sección.</p>}</div>{permiteTab(seccion)?contenido():<p>Tu rol no tiene secciones habilitadas.</p>}</section></div></div>;
 }
 
@@ -277,177 +275,6 @@ function MetodosPagoCard() {
           <EmptyState title="Sin métodos de pago configurados" />
         )}
       </div>
-    </div>
-  );
-}
-
-function FacturacionElectronicaCard() {
-  const { data: config, isLoading } = useConfiguracionFacturacionElectronica();
-  const guardar = useGuardarConfiguracionFacturacionElectronica();
-
-  const [proveedor, setProveedor] = useState('');
-  const [apiUrl, setApiUrl] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [resolucionNumero, setResolucionNumero] = useState('');
-  const [resolucionPrefijo, setResolucionPrefijo] = useState('');
-  const [resolucionRangoDesde, setResolucionRangoDesde] = useState('');
-  const [resolucionRangoHasta, setResolucionRangoHasta] = useState('');
-  const [resolucionFechaVencimiento, setResolucionFechaVencimiento] = useState('');
-  const [clienteIdProveedor, setClienteIdProveedor] = useState('');
-  const [activa, setActiva] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState(false);
-
-  useEffect(() => {
-    if (config) {
-      setProveedor(config.proveedor ?? '');
-      setApiUrl(config.apiUrl ?? '');
-      setResolucionNumero(config.resolucionNumero ?? '');
-      setResolucionPrefijo(config.resolucionPrefijo ?? '');
-      setResolucionRangoDesde(config.resolucionRangoDesde ? String(config.resolucionRangoDesde) : '');
-      setResolucionRangoHasta(config.resolucionRangoHasta ? String(config.resolucionRangoHasta) : '');
-      setResolucionFechaVencimiento(config.resolucionFechaVencimiento ?? '');
-      setClienteIdProveedor(config.clienteIdProveedor ?? '');
-      setActiva(config.activa);
-    }
-  }, [config]);
-
-  async function handleGuardar() {
-    setError(null);
-    setGuardado(false);
-    try {
-      await guardar.mutateAsync({
-        proveedor: proveedor || undefined,
-        apiUrl: apiUrl || undefined,
-        apiKey: apiKey || undefined, // vacío = no cambiar la que ya está guardada
-        resolucionNumero: resolucionNumero || undefined,
-        resolucionPrefijo: resolucionPrefijo || undefined,
-        resolucionRangoDesde: resolucionRangoDesde ? Number(resolucionRangoDesde) : undefined,
-        resolucionRangoHasta: resolucionRangoHasta ? Number(resolucionRangoHasta) : undefined,
-        resolucionFechaVencimiento: resolucionFechaVencimiento || undefined,
-        clienteIdProveedor: clienteIdProveedor || undefined,
-        activa,
-      });
-      setApiKey('');
-      setGuardado(true);window.dispatchEvent(new Event('sicom-config-guardada'));
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo guardar la configuración'));
-    }
-  }
-
-  if (isLoading) return <LoadingState />;
-
-  return (
-    <div className="rounded-xl border border-ink-100 bg-white p-5 shadow-card lg:col-span-2">
-      <div className="flex items-center gap-2">
-        <FileSignature size={18} className="text-ink-400" />
-        <h3 className="font-display text-base font-semibold text-ink-800">Facturación electrónica</h3>
-      </div>
-      <p className="mt-1 text-sm text-ink-400">
-        Conectado con MATIAS API (matias-api.com), pensado para "Casa de Software" — cada empresa se habilita como
-        su propio NIT ante la DIAN. Mientras no actives esto, el sistema sigue funcionando exactamente igual.
-      </p>
-
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Proveedor</span>
-          <select className="input" value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
-            <option value="">Sin proveedor</option>
-            <option value="MATIAS">MATIAS API</option>
-            <option value="OTRO">Otro</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">URL de la API</span>
-          <input
-            className="input"
-            placeholder="https://sandbox-api.matias-api.com/api/ubl2.1 (pruebas) o https://api.matias-api.com/api/ubl2.1 (producción)"
-            value={apiUrl}
-            onChange={(e) => setApiUrl(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">
-            API key {config?.apiKeyConfigurada && <span className="text-xs text-success-600">(ya configurada)</span>}
-          </span>
-          <input
-            type="password"
-            className="input"
-            placeholder={config?.apiKeyConfigurada ? '•••••••• (déjalo vacío para no cambiarla)' : ''}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Número de resolución DIAN</span>
-          <input className="input" value={resolucionNumero} onChange={(e) => setResolucionNumero(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Prefijo</span>
-          <input className="input" value={resolucionPrefijo} onChange={(e) => setResolucionPrefijo(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Vence</span>
-          <input
-            type="date"
-            className="input"
-            value={resolucionFechaVencimiento}
-            onChange={(e) => setResolucionFechaVencimiento(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Rango autorizado desde</span>
-          <input
-            type="number"
-            className="input"
-            value={resolucionRangoDesde}
-            onChange={(e) => setResolucionRangoDesde(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Rango autorizado hasta</span>
-          <input
-            type="number"
-            className="input"
-            value={resolucionRangoHasta}
-            onChange={(e) => setResolucionRangoHasta(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">ID de cliente en MATIAS (opcional)</span>
-          <input
-            className="input"
-            placeholder="Solo si Héctor administra varias empresas desde una sola cuenta MATIAS"
-            value={clienteIdProveedor}
-            onChange={(e) => setClienteIdProveedor(e.target.value)}
-          />
-        </label>
-      </div>
-
-      <label className="mt-4 flex items-center gap-2 rounded-lg border border-ink-100 bg-ink-50/60 p-3">
-        <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} className="h-4 w-4" />
-        <span className="text-sm text-ink-700">
-          Activar el envío real a la DIAN
-          <span className="ml-1 text-xs text-ink-400">
-            (no la marques hasta que hayas conectado un proveedor real — mientras tanto, cualquier intento de envío
-            explicará con claridad que falta configurarlo)
-          </span>
-        </span>
-      </label>
-
-      {error && <div className="mt-3 rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}
-      {guardado && !error && (
-        <div className="mt-3 rounded-lg bg-success-50 px-3 py-2.5 text-sm text-success-600">Guardado correctamente.</div>
-      )}
-
-      <button
-        onClick={handleGuardar}
-        disabled={guardar.isPending}
-        className="mt-4 flex items-center gap-2 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:opacity-60"
-      >
-        {guardar.isPending && <Loader2 size={16} className="animate-spin" />}
-        Guardar configuración
-      </button>
     </div>
   );
 }
