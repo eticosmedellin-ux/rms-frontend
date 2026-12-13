@@ -538,7 +538,7 @@ export function VenderTab() {
           <h3 className="flex items-center gap-2 font-display text-base font-semibold text-ink-800">
             <ShoppingCart size={18} />
             Carrito
-            <span className="ml-2 inline-flex gap-1 text-xs" aria-label="Tipo de documento"><button type="button" disabled={dianContexto.data?.activa||!dianContexto.data} className={`rounded border px-2 py-1 ${!dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title={dianContexto.data?.activa?'La empresa tiene emisión electrónica obligatoria':'Venta POS'}>POS</button><button type="button" disabled={!dianContexto.data?.activa} className={`rounded border px-2 py-1 ${dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title="La emisión se activa desde Plataforma → Factura electrónica">Factura electrónica</button></span>
+            <span className="ml-2 inline-flex gap-1 text-xs" aria-label="Tipo de documento"><button type="button" disabled={dianContexto.data?.activa||!dianContexto.data} className={`rounded border px-2 py-1 ${!dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title={dianContexto.data?.activa?'La empresa tiene emisión electrónica obligatoria':'Venta POS'}>POS</button><button type="button" disabled={!dianContexto.data?.activa} className={`rounded border px-2 py-1 ${dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title="La emisión se activa desde Plataforma → Factura electrónica">Factura electrónica{dianContexto.data?.activa?` · ${dianContexto.data.ambiente==='PRODUCCION'?'Producción':'Pruebas'}`:''}</button></span>
           </h3>
           {carrito.length > 0 && (
             <button
