@@ -1,11 +1,14 @@
+import {CajaBar} from '@/pages/pos/CajaBar';
+import {DisponibilidadN3} from '@/features/operaciones/OperacionN3';
+import {useAuthStore} from '@/stores/authStore';
 import {usePestanas} from '@/hooks/usePestanas';
 import {usePermisosOperacion} from '@/hooks/usePermisosOperacion';
-import {useQueryClient} from '@tanstack/react-query';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {apiClient} from '@/api/client';
 import {OperacionRestaurante} from '@/features/restaurante/OperacionRestaurante';
 import {CatalogoOperacion} from '@/features/restaurante/CatalogoOperacion';
 import {PedidosCapturados} from '@/features/restaurante/PedidosCapturados';
-import { useState, type ChangeEvent } from 'react';
+import { useEffect,useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Users, MapPin, History as HistoryIcon, QrCode, ChefHat, Sparkles, CalendarPlus, X, Loader2, BarChart3, Clock, Award, Bike, UtensilsCrossed } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -27,7 +30,7 @@ import type { Mesa, EstadoItemComanda } from '@/api/restaurante';
 const ESTADO_TONOS: Record<Mesa['estado'], string> = {
   LIBRE: 'border-success-200 bg-success-50 hover:border-success-300',
   OCUPADA: 'border-amber-300 bg-amber-50 hover:border-amber-400',
-  RESERVADA: 'border-ink-300 bg-ink-50 hover:border-ink-400',
+  RESERVADA: 'border-blue-300 bg-blue-50 hover:border-blue-400',
   LIMPIEZA: 'border-blue-200 bg-blue-50 hover:border-blue-300',
 };
 
@@ -60,6 +63,13 @@ export default function RestaurantePage(){const p=usePermisosOperacion('RESTAURA
 function RestauranteContenido() {
  const permisos=usePermisosOperacion('RESTAURANTE');
   const { data: mesas, isLoading } = useMesas();
+  const a=useAuthStore();const [zona,setZona]=useState('Todas');const [orden,setOrden]=useState<number[]>(()=>{try{return JSON.parse(localStorage.getItem('sicom-mesas-orden-'+a.empresaId+'-'+a.usuarioId)??'[]')}catch{return []}});
+  const info=useQuery({queryKey:['mesas-gestion-n3',a.empresaId,a.usuarioId],queryFn:async()=>(await apiClient.get<any[]>('/restaurante/gestion/mesas')).data,refetchInterval:15000});
+  useEffect(()=>{if(info.data)setOrden([...info.data].sort((a,b)=>Number(a.orden)-Number(b.orden)).map(x=>Number(x.id)))},[info.data]);
+  const extra=(id:number)=>info.data?.find(x=>Number(x.id)===id);
+  const pendientes=(id:number)=>extra(id)?.solicita_cuenta===true;
+  const estados=[['Disponibles','LIBRE'],['Ocupadas','OCUPADA'],['Reservadas','RESERVADA'],['Pendiente de pago','PENDIENTE']];
+  function reordenar(id:number,antes:number){const ids=orden.length?orden:(mesas??[]).map(m=>m.id);const n=ids.filter(x=>x!==id);n.splice(Math.max(0,n.indexOf(antes)),0,id);setOrden(n);void apiClient.put('/restaurante/gestion/mesas/orden',n).then(()=>info.refetch()).catch(e=>{window.alert(getApiErrorMessage(e));void info.refetch()});localStorage.setItem('sicom-mesas-orden-'+a.empresaId+'-'+a.usuarioId,JSON.stringify(n));}
   const cambiarEstadoMesa = useCambiarEstadoMesa();
   const [formAbierto, setFormAbierto] = useState(false);
   const [mesaEditar, setMesaEditar] = useState<Mesa | null>(null);
@@ -67,7 +77,7 @@ function RestauranteContenido() {
   const [mesaQr, setMesaQr] = useState<Mesa | null>(null);
   const [vistaSolicitada, setVista] = useState<'mesas' | 'cocina' | 'reservas' | 'menu' | 'analitica' | 'historial' | 'operacion'>('mesas');
   const tabPermiso=usePestanas('RESTAURANTE');
-  const vista=["mesas", "cocina", "reservas", "menu", "analitica", "historial", "operacion"].find(t=>t===vistaSolicitada&&tabPermiso(t))??["mesas", "cocina", "reservas", "menu", "analitica", "historial", "operacion"].find(tabPermiso)??'';
+  const vista=["mesas", "cocina", "reservas", "historial"].find(t=>t===vistaSolicitada&&tabPermiso(t))??["mesas", "cocina", "reservas", "historial"].find(tabPermiso)??'';
 
   function manejarClicMesa(m: Mesa) {
     // Una mesa en Limpieza no tiene comanda que gestionar — clic rápido la libera.
@@ -124,10 +134,10 @@ function RestauranteContenido() {
         </div>
       </div>
 
+      {permisos.operar&&<div className="my-4"><CajaBar/></div>}
       {permisos.operar&&<PedidosCapturados/>}
-      {permisos.administrar&&permisos.empresa&&<CatalogoOperacion/>}
+
       <div className="mt-4 flex flex-wrap gap-1 border-b border-ink-100">
-        {tabPermiso('operacion')&&(<button className="border-b-2 px-4 py-2 text-sm font-medium" onClick={()=>setVista('operacion')}>Operación y liquidaciones</button>)}
         {tabPermiso('mesas')&&(<button
           onClick={() => setVista('mesas')}
           className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
@@ -154,24 +164,6 @@ function RestauranteContenido() {
           <CalendarPlus size={14} />
           Reservas
         </button>)}
-        {permisos.empresa&&tabPermiso('menu')&&(<button
-          onClick={() => setVista('menu')}
-          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-            vista === 'menu' ? 'border-ink-800 text-ink-800' : 'border-transparent text-ink-400 hover:text-ink-600'
-          }`}
-        >
-          <QrCode size={14} />
-          Menú digital
-        </button>)}
-        {permisos.reportes&&tabPermiso('analitica')&&(<button
-          onClick={() => setVista('analitica')}
-          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-            vista === 'analitica' ? 'border-ink-800 text-ink-800' : 'border-transparent text-ink-400 hover:text-ink-600'
-          }`}
-        >
-          <BarChart3 size={14} />
-          Analítica
-        </button>)}
         {tabPermiso('historial')&&(<button
           onClick={() => setVista('historial')}
           className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
@@ -185,21 +177,25 @@ function RestauranteContenido() {
 
       {vista==='operacion'&&<OperacionRestaurante/>}
       {vista === 'mesas' && (
-        <div className="mt-6">
+        <div className="mt-6"><div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">{estados.map(([label,estado])=><div key={estado} className="rounded-lg border bg-white p-3"><strong className={estado==='LIBRE'?'text-emerald-700':estado==='OCUPADA'?'text-amber-600':estado==='RESERVADA'?'text-blue-600':'text-red-600'}>{mesas?.filter(m=>estado==='PENDIENTE'?pendientes(m.id):m.estado===estado&&!pendientes(m.id)).length??0}</strong><p className="text-xs">{label}</p></div>)}<div className="rounded-lg border bg-white p-3"><strong>{mesas?.length??0}</strong><p className="text-xs">Total de mesas</p></div></div><div className="mb-4 flex flex-wrap gap-2">{['Todas',...new Set(mesas?.map(m=>m.zona||'Sin zona'))].map(z=><button key={z} className={`rounded-full border px-3 py-1 text-sm ${z===zona?'bg-ink-800 text-white':'bg-white'}`} onClick={()=>setZona(z)}>{z}</button>)}</div>
           {isLoading ? (
             <LoadingState />
           ) : mesas && mesas.length > 0 ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {mesas.map((m) => (
+              {[...mesas].filter(m=>zona==='Todas'||(m.zona||'Sin zona')===zona).sort((a,b)=>{const ia=orden.indexOf(a.id),ib=orden.indexOf(b.id);return (ia<0?99999:ia)-(ib<0?99999:ib)}).map((m) => (
                 <div
                   key={m.id}
+                  draggable={permisos.administrar}
+                  onDragStart={e=>e.dataTransfer.setData('text/plain',String(m.id))}
+                  onDragOver={e=>e.preventDefault()}
+                  onDrop={e=>{e.preventDefault();reordenar(Number(e.dataTransfer.getData('text/plain')),m.id)}}
                   onClick={() => manejarClicMesa(m)}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     setMesaEditar(m);
                     setFormAbierto(true);
                   }}
-                  className={`relative cursor-pointer rounded-xl border-2 p-4 text-left shadow-card transition-colors ${ESTADO_TONOS[m.estado]}`}
+                  className={`relative cursor-pointer rounded-xl border-2 p-4 text-left shadow-card transition-colors ${pendientes(m.id)?'border-red-300 bg-red-50':ESTADO_TONOS[m.estado]}`}
                 >
                   <button
                     onClick={(e) => {
@@ -212,10 +208,10 @@ function RestauranteContenido() {
                     <QrCode size={14} />
                   </button>
                   <div className="flex w-full items-center justify-between pr-6">
-                    <span className="font-display text-lg font-bold text-ink-800">Mesa {m.numero}</span>
+                    <span className="font-display text-lg font-bold text-ink-800"><UtensilsCrossed className="mx-auto mb-3 text-ink-400" size={32}/>Mesa {m.numero}</span>
                   </div>
                   <span className="mt-1 inline-block rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-600">
-                    {ESTADO_LABELS[m.estado]}
+                    {pendientes(m.id)?'Pendiente de pago':ESTADO_LABELS[m.estado]}
                   </span>
                   {m.zona && (
                     <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-500">
@@ -229,6 +225,7 @@ function RestauranteContenido() {
                       {m.capacidad} personas
                     </p>
                   )}
+                  {extra(m.id)?.comanda_id&&<div className="mt-3 text-xs"><p>{extra(m.id)?.mesero}</p><p>{Math.max(0,Math.floor((Date.now()-new Date(extra(m.id)?.fecha_apertura).getTime())/60000))} min</p><strong>{formatoMoneda(Number(extra(m.id)?.subtotal_previo_impuestos??0))}</strong><p className="text-[10px]">Consumo antes de ajustes</p></div>}
                   {m.estado === 'LIMPIEZA' && (
                     <p className="mt-1.5 flex items-center gap-1 text-[11px] text-blue-600">
                       <Sparkles size={11} />
@@ -241,7 +238,7 @@ function RestauranteContenido() {
           ) : (
             <EmptyState title="Sin mesas configuradas" description="Agrega tu primera mesa para empezar a tomar comandas." />
           )}
-          <p className="mt-3 text-xs text-ink-400">Clic para abrir/gestionar la comanda · clic derecho para editar la mesa.</p>
+          <p className="mt-3 text-xs text-ink-400">Clic para gestionar · clic derecho para editar · arrastra para organizar en este dispositivo. Verde: disponible · naranja: ocupada · azul: reservada · rojo: cuenta solicitada.</p>
         </div>
       )}
 
@@ -815,3 +812,6 @@ function HistorialComandas() {
     </div>
   );
 }
+
+export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Operaciones · Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='platos'&&tabs('operacion')&&<DisponibilidadN3/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
+export function ReporteRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE');return p.reportes&&tabs('analitica')?<AnaliticaTab/>:null;}

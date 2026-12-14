@@ -15,25 +15,8 @@ export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string
   const ventana = local?null:window.open('', '_blank', 'width=820,height=1000');
   if (!ventana&&!local) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
 
-  try{
-    const {data:dian}=await apiClient.get<{estado:string;tiene_pdf?:boolean}>(`/ventas/${venta.id}/dian`);
-    if(dian.estado!=='NO_APLICA'){
-      if(dian.estado!=='ACEPTADA'||!dian.tiene_pdf){if(local)throw new Error(`Documento electrónico ${dian.estado}; espera validación y PDF original`);ventana?.close();window.alert(`Factura electrónica: ${dian.estado}. El PDF original estará disponible después de la validación y la respuesta de la API.`);return;}
-      const r=await apiClient.get(`/ventas/${venta.id}/dian/pdf`,{responseType:'blob'});
-      if(local){await enviarLocal(empresa.id,venta.id,{pdf:r.data});return;}const url=URL.createObjectURL(r.data);if(ventana)ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);return;
-    }
-  }catch(e){if(local)throw e;ventana?.close();window.alert('No se pudo comprobar el documento electrónico. Revisa la conexión y los permisos.');return;}
-  if(!venta.facturaDigitalToken){try{const r=await apiClient.get<{token:string}>(`/ventas/${venta.id}/factura-inteligente`);venta={...venta,facturaDigitalToken:r.data.token};}catch(e){if(local)throw e;ventana?.close();window.alert('No se pudo preparar la factura digital. Revisa la conexión y tus permisos de consulta.');return;}}
-  const {data:presentacion}=await apiClient.get(`/ventas/${venta.id}/presentacion`);
-  const {data:config}=await apiClient.get<{formato:string}>('/ventas/impresion');
-  const formato=config.formato==='EMPRESA'?empresa.tamanoImpresion:config.formato;
-  const html=construirHtmlFactura(venta,{...empresa,tamanoImpresion:formato} as Empresa,undefined,presentacion);
-  if(local){await enviarLocal(empresa.id,venta.id,{html});return;}
-  if(!ventana)return;
-  ventana.document.write(html);
-  ventana.document.close();
-  ventana.focus();
-  setTimeout(() => ventana.print(), 300); // pequeña espera para que cargue el logo/QR si hay
+  try{const r=await apiClient.get<Blob>(`/ventas/${venta.id}/documento.pdf`,{responseType:'blob'});if(local){await enviarLocal(empresa.id,venta.id,{pdf:r.data});return;}if(!ventana)return;const url=URL.createObjectURL(r.data);ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);}catch(e){ventana?.close();if(local)throw e;window.alert('No se pudo recuperar el documento. Revisa estado DIAN, conexión y permisos.');}
+
 }
 
 /** Contenido del QR: si ya hay CUFE (facturación electrónica activa), se usa ese código

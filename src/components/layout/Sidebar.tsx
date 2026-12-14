@@ -1,3 +1,4 @@
+import {useTipoOperacion} from '@/features/operaciones/OperacionN3';
 import {useMenuAplicaciones} from '@/features/aplicaciones/api';
 import {LogoAplicacion} from '@/features/aplicaciones/iconos';
 
@@ -80,6 +81,7 @@ const NAV_GROUPS_DEF: { titulo: string | null; items: NavItem[] }[] = [
 ];
 
 export function useModulosInicio(){
+  const tipo=useTipoOperacion();
   const esSuperadmin = useAuthStore((state) => state.esSuperadmin);
   const esAdministradorTotal = useAuthStore((state) => state.esAdministradorTotal);
   const permisos = useAuthStore((state) => state.permisos);
@@ -89,6 +91,7 @@ export function useModulosInicio(){
   const gruposVisibles = NAV_GROUPS_DEF.map((grupo) => ({
     ...grupo,
     items: grupo.items.filter((item) => {
+      if(item.to==='/pos'&&tipo.data?.tipo==='RESTAURANTE'&&puedeVerRuta(permisos,'/restaurante')&&incluidaEnPlan(miPlan?.rutasHabilitadas,'/restaurante'))return false;
       if (item.to === "/aplicaciones") return esAdministradorTotal && !esSuperadmin;
       if (item.to === "/mis-clientes-contables") return useAuthStore.getState().accesoClientesContables === true;
       if (esSuperadmin) return true;

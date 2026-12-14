@@ -1,3 +1,5 @@
+import {abrirDocumentoN3} from '@/features/operaciones/OperacionN3';
+import {configLocal} from '@/lib/impresionLocal';
 import {apiClient} from '@/api/client';
 import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import {listarCajasFisicas, crearCajaFisica} from '@/api/pos';
@@ -409,6 +411,7 @@ function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose
     try {
       await cerrar.mutateAsync({ id: cajaId, montoCierreReal: Number(montoReal), observaciones: observaciones || undefined });
       setCerrado(true);
+      const empresa=useAuthStore.getState().empresaId;if(empresa&&configLocal(empresa).automatica)void abrirDocumentoN3('CIERRE',cajaId,empresa,true);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cerrar la caja'));
     }
@@ -435,6 +438,7 @@ function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose
           <div className="rounded-lg bg-success-50 px-3 py-2.5 text-sm text-success-600">
             Caja cerrada correctamente.
           </div>
+          <button className="rounded border p-2" onClick={()=>void abrirDocumentoN3('CIERRE',cajaId,useAuthStore.getState().empresaId!)}>Descargar / imprimir comprobante PDF</button>
           <ResumenTabla resumen={resumen} montoReal={Number(montoReal)} money={money} />
           {resumen.resumenCompleto && (
             <button

@@ -1,3 +1,5 @@
+import {apiClient} from '@/api/client';
+import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
 import {useEmpresaDocumentos} from '@/hooks/useEmpresaDocumentos';
 import {imprimirTrasVenta} from '@/lib/factura';
 import {AbonosCuenta,useAbonosCuenta} from '@/features/restaurante/AbonosCuenta';
@@ -21,7 +23,7 @@ import {
   useUnirComanda,
   useAsignarMesero,
 } from '@/hooks/useRestaurante';
-import { useCajaAbierta } from '@/hooks/usePos';
+import { useCajaAbierta,useClientes } from '@/hooks/usePos';
 import { useUsuarios } from '@/hooks/useNucleo';
 import { useTiposDescuento } from '@/hooks/useDescuentos';
 import { SelectorProductoOCombo, type ItemSeleccionable } from '@/components/SelectorProductoOCombo';
@@ -71,7 +73,9 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
   const { data: tiposDescuento } = useTiposDescuento();
   const agregarItem = useAgregarItemComanda();
   const cambiarEstado = useCambiarEstadoItem();
+  const {data:clientesN3}=useClientes();const [clienteN3,setClienteN3]=useState('');
   const cerrar = useCerrarComanda();
+  const [terminalN3,setTerminalN3]=useState(''),[cobroN3,setCobroN3]=useState('');
   const cancelar = useCancelarComanda();
   const cambiarMesa = useCambiarMesaComanda();
   const unir = useUnirComanda();
@@ -106,7 +110,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     }
   }, [isOpen, mesa]);
 
-  const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
+  const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,clienteId:clienteN3?Number(clienteN3):null,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
   useEffect(()=>{if(vista==='cierre'&&calculo.data)setPagos([{metodoPago:'EFECTIVO',monto:String(Math.max(0,calculo.data.total-abonado))}]);},[vista,calculo.data,abonado]);
   if(!mesa)return null;
   const totalPagos=pagos.reduce((acc,p)=>acc+(Number(p.monto)||0),0);
@@ -159,9 +163,11 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
       return;
     }
     try {
+      if(terminalN3){const clave=crypto.randomUUID();await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'COMANDA',objetoId:comanda.id,payload:{clienteId:clienteN3?Number(clienteN3):undefined,cajaSesionId:cajaAbierta.id,totalEsperado:calculo.data.total,pagos:pagos.filter(p=>Number(p.monto)>0).map(p=>({metodoPago:p.metodoPago,monto:Number(p.monto)})),propina:propina?Number(propina):undefined,propinaAceptada,motivoDescuento:motivoDescuento||undefined,tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):undefined}});setCobroN3(clave);return;}
       const ventaCerrada=await cerrar.mutateAsync({
         comandaId: comanda.id,
         data: {
+          clienteId:clienteN3?Number(clienteN3):undefined,
           cajaSesionId: cajaAbierta.id,
           totalEsperado:calculo.data.total,
           pagos: pagos.filter(p=>Number(p.monto)>0).map((p) => ({ metodoPago: p.metodoPago, monto: Number(p.monto) || 0 })),
@@ -178,6 +184,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     }
   }
 
+  if(cobroN3)return <Modal isOpen={isOpen} onClose={onClose} title="Cobro de la mesa"><CobroPendienteN3 id={cobroN3} alVolver={()=>setCobroN3('')} alRegistrar={v=>{setCobroN3('');if(empresaImpresion.data)void imprimirTrasVenta(v,empresaImpresion.data);onClose();}}/></Modal>;
   async function handleCancelar() {
     if (!comanda) return;
     setError(null);
@@ -258,7 +265,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
             </div>
 
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-ink-600">Descuento (opcional)</span>
+              <span className="mb-1 block text-xs font-medium text-ink-600">Cliente</span><select className="input mb-3" value={clienteN3} onChange={e=>setClienteN3(e.target.value)}><option value="">Consumidor final</option>{clientesN3?.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.documento}</option>)}</select><span className="mb-1 block text-xs font-medium text-ink-600">Descuento (opcional)</span>
               <input className="input mb-2" placeholder="Motivo del descuento o cortesía" maxLength={500} value={motivoDescuento} onChange={e=>setMotivoDescuento(e.target.value)}/>
               <select className="input" value={tipoDescuentoFacturaId} onChange={(e) => setTipoDescuentoFacturaId(e.target.value)}>
                 <option value="">Sin descuento</option>
@@ -284,7 +291,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                 </button>
               </div>
               <div className="space-y-2">
-                {pagos.map((p, i) => (
+                <SelectorTerminalN3 sucursalId={mesa?.sucursalId??null} value={terminalN3} onChange={setTerminalN3} onRecuperar={setCobroN3}/>{pagos.map((p, i) => (
                   <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
                     <select
                       className="input text-sm"
@@ -342,7 +349,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                 className="rounded-lg border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50"
               >
                 Volver
-              </button>
+              </button><button className="rounded border px-3" onClick={async()=>{try{await apiClient.post(`/restaurante/comandas/${comanda.id}/solicitar-cuenta`);setError('Cuenta solicitada: la mesa se marca pendiente de pago.')}catch(e){setError(getApiErrorMessage(e))}}}>Solicitar cuenta</button>
               <button
                 onClick={handleCerrarCuenta}
                 disabled={cerrar.isPending}

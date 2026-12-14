@@ -1,3 +1,4 @@
+import {TipoEmpresaN3} from '@/features/operaciones/OperacionN3';
 import {FacturacionDianPlataforma} from './FacturacionDianPlataforma';
 import {GestionAplicaciones} from '@/features/aplicaciones/GestionAplicaciones';
 import {AbrirEmpresa} from './AbrirEmpresa';
@@ -182,7 +183,7 @@ function EmpresasTab() {
                     </div>
                   </td>
                 </tr>
-                {abiertas.has(e.id) && <tr><td colSpan={6} className="bg-ink-50 px-4 py-3"><GestionUsuarios plataforma empresaId={e.id}/></td></tr>}
+                {abiertas.has(e.id) && <tr><td colSpan={6} className="bg-ink-50 px-4 py-3"><TipoEmpresaN3 id={e.id}/><GestionUsuarios plataforma empresaId={e.id}/></td></tr>}
                 </Fragment>
               ))}
             </tbody>

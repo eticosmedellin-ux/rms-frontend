@@ -1,6 +1,7 @@
+import {apiClient} from '@/api/client';
 import {useEnvioCliente} from '@/hooks/usePestanas';
 import { useState } from 'react';
-import { Mail, Loader2, Download, X } from 'lucide-react';
+import { Mail, Loader2, Download, X, MessageCircle } from 'lucide-react';
 import { useEnviarFacturaPorCorreo } from '@/hooks/usePos';
 import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { abrirFactura } from '@/lib/factura';
@@ -15,6 +16,8 @@ export function CompartirFacturaModal({ venta, onClose }: { venta: Venta; onClos
   const enviar = useEnviarFacturaPorCorreo();
   const puedeEnviar=useEnvioCliente('VENTAS');
   const [correo, setCorreo] = useState('');
+  const [numero,setNumero]=useState('');const [preparando,setPreparando]=useState(false);const [enlace,setEnlace]=useState('');
+  async function whatsapp(){const n=numero.replace(/[^0-9]/g,'');if(!/^[1-9][0-9]{7,14}$/.test(n)){setError('Escribe el número con código de país, por ejemplo 573001234567');return;}const w=window.open('about:blank','_blank');if(w)w.opener=null;setPreparando(true);setError(null);try{const {data}=await apiClient.get<{token:string}>(`/ventas/${venta.id}/factura-inteligente`);const url=window.location.origin+'/factura-digital/'+data.token;setEnlace(url);const texto=`Gracias por tu compra. Consulta y descarga tu factura ${venta.numero}: ${url}`;const destino='https://wa.me/'+n+'?text='+encodeURIComponent(texto);if(w)w.location.href=destino;else setError('Tu navegador bloqueó la ventana. Usa el enlace de abajo para abrir WhatsApp.');}catch(e){w?.close();setError(getApiErrorMessage(e));}finally{setPreparando(false);}}
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +78,7 @@ export function CompartirFacturaModal({ venta, onClose }: { venta: Venta; onClos
           Enviar por correo
         </button>
 
+        <div className="mt-4 border-t pt-4"><label className="text-sm">WhatsApp del cliente (con código de país)<input className="input mt-1" inputMode="tel" placeholder="573001234567" value={numero} onChange={e=>setNumero(e.target.value)}/></label><button disabled={preparando} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 py-2.5 text-white disabled:opacity-50" onClick={()=>void whatsapp()}><MessageCircle size={16}/>{preparando?'Preparando enlace…':'Enviar enlace por WhatsApp'}</button><p className="mt-1 text-xs text-ink-500">Se abrirá el chat con el enlace preparado. Confirma el envío en WhatsApp. No adjunta el PDF ni confirma su entrega.</p>{enlace&&<a className="mt-2 block text-sm underline" target="_blank" rel="noreferrer" href={'https://wa.me/'+numero.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent('Consulta tu factura: '+enlace)}>Abrir WhatsApp con el enlace</a>}</div>
         {empresa && (
           <button
             onClick={() => abrirFactura(venta, empresa)}

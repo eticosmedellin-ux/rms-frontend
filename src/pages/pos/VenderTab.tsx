@@ -1,3 +1,4 @@
+import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
 import {useDemora,type Articulo} from '@/features/operaciones/Selectores';
 import type {Producto} from '@/types/inventario';
 import {PerfilClienteDian} from './PerfilClienteDian';
@@ -138,6 +139,7 @@ export function VenderTab() {
   const [pagos, setPagos] = useState<LineaPago[]>([{ metodoPago: 'EFECTIVO', monto: '' }]);
   const [clienteId, setClienteId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [terminalN3,setTerminalN3]=useState(''),[cobroN3,setCobroN3]=useState<string|null>(null);
   const [ventaExitosa, setVentaExitosa] = useState<string | null>(null);
   const [ultimaVenta, setUltimaVenta] = useState<Venta | null>(null);
 
@@ -406,6 +408,7 @@ export function VenderTab() {
       const previa=JSON.parse(almacenVenta().getItem(claveLocal)||'null') as {firma:string;clave:string}|null;
       const clave=previa?.firma===firma?previa.clave:crypto.randomUUID();
       almacenVenta().setItem(claveLocal,JSON.stringify({firma,clave}));
+      if(terminalN3){await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'VENTA',payload:{...payload,claveOperacion:clave}});setCobroN3(clave);return;}
       const venta = await registrarVenta.mutateAsync({...payload,claveOperacion:clave});
       almacenVenta().removeItem(claveLocal);
       setFormulaBase64(undefined);
@@ -428,6 +431,7 @@ export function VenderTab() {
     }
   }
 
+  if(cobroN3)return <CobroPendienteN3 id={cobroN3} alVolver={()=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion')}} alRegistrar={venta=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion');setCarrito([]);setUltimaVenta(venta);setVentaExitosa(`Pago confirmado y venta ${venta.numero} registrada`);if(empresa)void imprimirTrasVenta(venta,empresa);}}/>;
   if (!sucursalId) {
     return <EmptyState title="Selecciona una sucursal arriba para empezar" />;
   }
@@ -713,6 +717,7 @@ export function VenderTab() {
             </button>
           </div>
 
+          <SelectorTerminalN3 sucursalId={sucursalId} value={terminalN3} onChange={setTerminalN3} onRecuperar={setCobroN3}/>
           {pagos.map((p, i) => (
             <div key={i} className="flex items-center gap-2">
               <select

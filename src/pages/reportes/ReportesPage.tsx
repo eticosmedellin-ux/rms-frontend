@@ -1,3 +1,6 @@
+import {ReporteRestauranteN3} from '@/pages/restaurante/RestaurantePage';
+import {DocumentosOperacionN3} from '@/features/operaciones/OperacionN3';
+import {ReporteDatafonosN3} from '@/features/operaciones/DatafonosN3';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {apiClient} from '@/api/client';
 import {getApiErrorMessage} from '@/api/errors';
@@ -94,7 +97,7 @@ export default function ReportesPage() {
       )}
 
       <div className="mt-6">
-        {tab === 'detalle' && <CentroReportes />}
+        {tab === 'detalle' && <><CentroReportes /><ReporteDatafonosN3/><DocumentosOperacionN3/></>}
         {tab === 'resumen' && <ResumenTab desde={desde} hasta={hasta} consultar={consultar} />}
         {tab === 'kardex' && <KardexTab desde={desde} hasta={hasta} consultar={consultar} />}
         {tab === 'compras' && <ComprasTab desde={desde} hasta={hasta} consultar={consultar} />}
@@ -103,6 +106,7 @@ export default function ReportesPage() {
         {tab === 'proveedores' && <ProveedoresReporteTab />}
         {tab === 'arqueos' && <ArqueosTab desde={desde} hasta={hasta} consultar={consultar} />}
         {tab === 'cxp' && <CuentasPorPagarTab />}
+        {tab === 'modulos' && <ReporteRestauranteN3/>}
         {tab === 'modulos' && <ModulosReporteTab />}
       </div>
     </div>
