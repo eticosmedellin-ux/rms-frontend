@@ -11,7 +11,7 @@ import { CompartirFacturaModal } from '@/pages/pos/CompartirFacturaModal';
 import { LoadingState, EmptyState } from '@/components/ui/States';
 import { DevolucionModal } from '@/pages/pos/DevolucionModal';
 import { NotaDebitoModal } from '@/pages/pos/NotaDebitoModal';
-import { abrirFactura } from '@/lib/factura';
+import { abrirFactura,enviarFacturaImpresora } from '@/lib/factura';
 import { getApiErrorMessage } from '@/api/errors';
 import { descargarArchivo } from '@/lib/descargarArchivo';
 import type { Venta } from '@/types/pos';
@@ -173,7 +173,8 @@ export function VentasTab() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1"><AdjuntosVenta ventaId={v.id}/>
-                    {(
+                    {(<>
+                      <button type="button" className="rounded border p-1 text-xs" disabled={!empresa} onClick={()=>{if(empresa)void enviarFacturaImpresora(v,empresa)}}>Enviar a impresora</button>
                       <button
                         disabled={!empresa}
                         onClick={() => {if(empresa)abrirFactura(v, empresa)}}
@@ -182,7 +183,7 @@ export function VentasTab() {
                       >
                         <FileText size={16} />
                       </button>
-                    )}
+                    </>)}
                     <button
                       onClick={() => setVentaDevolviendo(v)}
                       title="Registrar devolución"

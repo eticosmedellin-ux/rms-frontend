@@ -1,3 +1,4 @@
+import {FacturacionEmpresa} from './PlanesElectronicos';
 import {SalidaProduccionDian} from './SalidaProduccionDian';
 import {NumeracionesNotasDian} from './NumeracionesNotasDian';
 import {useState} from 'react';
@@ -15,7 +16,7 @@ export function FacturacionDianPlataforma(){
 function Configuracion({empresa}:{empresa:number}){
  const q=useQuery({queryKey:['dian-plataforma',empresa],queryFn:async()=>(await apiClient.get<Datos>(`/plataforma/facturacion-electronica/${empresa}`)).data,retry:false});
  if(q.isPending)return <p>Cargando configuración…</p>;if(q.isError)return <p role="alert">{getApiErrorMessage(q.error)}</p>;
- return <Formulario empresa={empresa} inicial={q.data!}/>;
+ return <><FacturacionEmpresa empresaId={empresa}/><Formulario empresa={empresa} inicial={q.data!}/></>;
 }
 function Formulario({empresa,inicial}:{empresa:number;inicial:Datos}){
  const [d,setD]=useState<Datos>({...inicio,...inicial});const [secretos,setSecretos]=useState<Datos>({});const [ocupado,setOcupado]=useState(false),[mensaje,setMensaje]=useState(''),[respuesta,setRespuesta]=useState<Datos>();

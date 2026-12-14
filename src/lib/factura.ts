@@ -1,3 +1,4 @@
+import {enviarLocal,configLocal,notificarImpresion} from '@/lib/impresionLocal';
 import {apiClient} from '@/api/client';
 import type { Venta } from '@/types/pos';
 import type { EmpresaDocumento as Empresa } from '@/types/gestion';
@@ -9,21 +10,27 @@ import { estiloPagina } from '@/lib/tamanoImpresion';
  *  `cufe`: cuando la facturación electrónica (DIAN) esté conectada, pásalo aquí — el QR
  *  usará ese código real de verificación en vez del genérico interno. Mientras tanto,
  *  cada factura ya sale con su propio QR independiente (código interno de trazabilidad). */
-export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string) {
+export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string, local=false) {
   cufe=cufe||venta.cufe||undefined;
-  const ventana = window.open('', '_blank', 'width=820,height=1000');
-  if (!ventana) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
+  const ventana = local?null:window.open('', '_blank', 'width=820,height=1000');
+  if (!ventana&&!local) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
 
   try{
     const {data:dian}=await apiClient.get<{estado:string;tiene_pdf?:boolean}>(`/ventas/${venta.id}/dian`);
     if(dian.estado!=='NO_APLICA'){
-      if(dian.estado!=='ACEPTADA'||!dian.tiene_pdf){ventana.close();window.alert(`Factura electrónica: ${dian.estado}. El PDF original estará disponible después de la validación y la respuesta de la API.`);return;}
+      if(dian.estado!=='ACEPTADA'||!dian.tiene_pdf){if(local)throw new Error(`Documento electrónico ${dian.estado}; espera validación y PDF original`);ventana?.close();window.alert(`Factura electrónica: ${dian.estado}. El PDF original estará disponible después de la validación y la respuesta de la API.`);return;}
       const r=await apiClient.get(`/ventas/${venta.id}/dian/pdf`,{responseType:'blob'});
-      const url=URL.createObjectURL(r.data);ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);return;
+      if(local){await enviarLocal(empresa.id,venta.id,{pdf:r.data});return;}const url=URL.createObjectURL(r.data);if(ventana)ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);return;
     }
-  }catch{ventana.close();window.alert('No se pudo comprobar el documento electrónico. Revisa la conexión y los permisos.');return;}
-  if(!venta.facturaDigitalToken){try{const r=await apiClient.get<{token:string}>(`/ventas/${venta.id}/factura-inteligente`);venta={...venta,facturaDigitalToken:r.data.token};}catch{ventana.close();window.alert('No se pudo preparar la factura digital. Revisa la conexión y tus permisos de consulta.');return;}}
-  ventana.document.write(construirHtmlFactura(venta, empresa, cufe));
+  }catch(e){if(local)throw e;ventana?.close();window.alert('No se pudo comprobar el documento electrónico. Revisa la conexión y los permisos.');return;}
+  if(!venta.facturaDigitalToken){try{const r=await apiClient.get<{token:string}>(`/ventas/${venta.id}/factura-inteligente`);venta={...venta,facturaDigitalToken:r.data.token};}catch(e){if(local)throw e;ventana?.close();window.alert('No se pudo preparar la factura digital. Revisa la conexión y tus permisos de consulta.');return;}}
+  const {data:presentacion}=await apiClient.get(`/ventas/${venta.id}/presentacion`);
+  const {data:config}=await apiClient.get<{formato:string}>('/ventas/impresion');
+  const formato=config.formato==='EMPRESA'?empresa.tamanoImpresion:config.formato;
+  const html=construirHtmlFactura(venta,{...empresa,tamanoImpresion:formato} as Empresa,undefined,presentacion);
+  if(local){await enviarLocal(empresa.id,venta.id,{html});return;}
+  if(!ventana)return;
+  ventana.document.write(html);
   ventana.document.close();
   ventana.focus();
   setTimeout(() => ventana.print(), 300); // pequeña espera para que cargue el logo/QR si hay
@@ -44,7 +51,7 @@ function urlQr(contenido: string): string {
   return `https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=0&data=${encodeURIComponent(contenido)}`;
 }
 
-function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): string {
+export function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string, presentacion:Record<string,any>={}): string {
   const nombreEmpresa = empresa.nombreComercial || empresa.nombre;
   const fecha = new Date(venta.fecha).toLocaleString('es-CO', {
     dateStyle: 'long',
@@ -55,6 +62,8 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
   const pagina = estiloPagina(empresa);
   const termica = empresa.tamanoImpresion === 'TERMICA_58' || empresa.tamanoImpresion === 'TERMICA_80';
 
+  const tributos=new Map<string,number>();
+  try{const historico=JSON.parse(presentacion.tributos?.[0]?.resumen??'{}');for(const linea of historico.tributos??[])for(const t of linea){if(['NO_APLICA','SIN_CONFIGURAR','EXCLUIDO'].includes(t.tipo))continue;const etiqueta=String(t.tipo)+' '+Number(t.tarifa??0).toLocaleString('es-CO')+' %';tributos.set(etiqueta,(tributos.get(etiqueta)??0)+Number(t.valor??0));}}catch{/* El total histórico sigue siendo la fuente, incluso sin desglose legado. */}
   const pagos = venta.pagos ?? [];
   const recibido = pagos.filter(p => p.metodoPago !== 'CREDITO').reduce((s,p)=>s+Math.round(p.monto*100),0)/100;
   const etiquetas: Record<string,string> = {EFECTIVO:'Efectivo',TARJETA:'Tarjeta',TRANSFERENCIA:'Transferencia',CREDITO:'Financiado'};
@@ -247,13 +256,14 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
     letter-spacing: 0.3px;
   }
   .marca-sicom b { color: #94a3b8; font-weight: 700; }
+.encabezado,.marca {display:block;text-align:center} .doc-tipo{text-align:center}.marca img{display:block;margin:0 auto 8px;max-width:100%}.qr-factura{margin:8px auto}.encabezado{border-bottom:1px dashed #bbb;padding-bottom:12px;margin-bottom:12px}.bloques{display:block}.bloque{margin-bottom:12px}.etiqueta-qr{font-size:10px}.pie{display:block;text-align:center}
 </style>
 </head>
 <body>
 
   <div class="encabezado">
     <div class="marca">
-      ${empresa.logoUrl ? `<img src="${empresa.logoUrl}" alt="Logo" />` : ''}
+      ${empresa.logoUrl ? `<img src="${escapeHtml(empresa.logoUrl)}" alt="Logo" />` : ''}
       <div>
         <div class="marca-nombre">${escapeHtml(nombreEmpresa)}</div>
         <div class="marca-datos">
@@ -266,9 +276,9 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
     <div class="doc-tipo">
       <div class="titulo">${esFacturaFormal ? 'Factura de venta' : 'Comprobante de venta'}</div>
       <div class="numero">${escapeHtml(numero)}</div>
-      <div class="fecha">${fecha}</div>
+      <div class="fecha">${fecha}</div><p>${escapeHtml(presentacion.sucursal)} · ${escapeHtml(presentacion.vendedor)}</p>
       ${!esFacturaFormal ? '<div class="aviso-no-formal">Sin factura formal</div>' : ''}
-      <img class="qr-factura" src="${!cufe&&venta.facturaDigitalToken?(import.meta.env.VITE_API_BASE_URL??'/api')+'/marketing/publico/'+encodeURIComponent(venta.facturaDigitalToken)+'/qr':urlQr(contenidoQr(venta,empresa,cufe))}" alt="Código QR de verificación" />
+      <p class="etiqueta-qr">Factura digital y beneficios · QR comercial</p><img class="qr-factura" src="${!cufe&&venta.facturaDigitalToken?(import.meta.env.VITE_API_BASE_URL??'/api')+'/marketing/publico/'+encodeURIComponent(venta.facturaDigitalToken)+'/qr':urlQr(contenidoQr(venta,empresa,cufe))}" alt="Código QR de verificación" />
       ${cufe&&venta.facturaDigitalToken?`<p>Factura digital y beneficios</p><img class="qr-factura" src="${(import.meta.env.VITE_API_BASE_URL??'/api')+'/marketing/publico/'+encodeURIComponent(venta.facturaDigitalToken)+'/qr'}" alt="QR comercial independiente" />`:''}
     </div>
   </div>
@@ -276,7 +286,8 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
   <div class="bloques">
     <div class="bloque">
       <h3>Cliente</h3>
-      <p>${escapeHtml(venta.cliente)}</p>
+      <p>${escapeHtml(venta.cliente||'Consumidor final')}</p>
+      ${['documento','direccion','telefono','email'].map(k=>presentacion[k]?`<p class="secundario">${escapeHtml(String(presentacion[k]))}</p>`:'').join('')}
       <p class="secundario">${venta.tipoVenta === 'CREDITO' ? 'Venta a crédito' : 'Venta de contado'}</p>
     </div>
     <div class="bloque">
@@ -284,7 +295,7 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
       ${pagos.length ? `
       ${pagos.map(p=>`<p class="secundario">${escapeHtml(etiquetas[p.metodoPago] ?? p.metodoPago)}: ${formatearMoneda(p.monto)}</p>`).join('')}
       <p>Recibido: ${formatearMoneda(recibido)}</p>` : '<p>Sin detalle de pagos disponible.</p>'}
-      ${venta.cambio > 0 ? `<p class="secundario">Cambio entregado: ${formatearMoneda(venta.cambio)}</p>` : ''}
+      ${presentacion.fecha_vencimiento?`<p>Vencimiento: ${escapeHtml(String(presentacion.fecha_vencimiento))}</p>`:''}
     </div>
   </div>
 
@@ -313,7 +324,7 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
           : ''
       }
       ${venta.baseImponible!=null&&venta.modoImpuesto!=='DESACTIVADO'?`<tr><td class="label">Base neta</td><td class="valor">${formatearMoneda(venta.baseImponible)}</td></tr><tr><td class="label">Impuestos ${venta.modoImpuesto==='INCLUIDO'?'incluidos':'adicionales'}</td><td class="valor">${formatearMoneda(venta.impuestos)}</td></tr>`:''}
-      <tr class="total"><td>Total</td><td class="valor">${formatearMoneda(venta.total)}</td></tr>
+      <tr><td>Valor recibido</td><td class="valor">${formatearMoneda(recibido)}</td></tr>${presentacion.saldo_pendiente!=null?`<tr><td>Saldo pendiente</td><td class="valor">${formatearMoneda(Number(presentacion.saldo_pendiente))}</td></tr>`:''}${[...tributos].map(([t,v])=>`<tr><td class="label">${escapeHtml(t)}</td><td class="valor">${formatearMoneda(v)}</td></tr>`).join('')}<tr class="total"><td>Total</td><td class="valor">${formatearMoneda(venta.total)}</td></tr>
       ${venta.cambio > 0 ? `<tr class="cambio"><td>Cambio</td><td class="valor">${formatearMoneda(venta.cambio)}</td></tr>` : ''}
     </table>
   </div>
@@ -342,7 +353,7 @@ function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: string): st
     </div>
   </div>` : ''}
 
-  <div class="marca-sicom">Generado con <b>SICOM</b> — Sistema Integrado Comercial</div>
+  <div class="marca-sicom">${escapeHtml(nombreEmpresa)}<br/>Generado con <b>SICOM</b> – Sistema Integrado Comercial.</div>
 
 </body>
 </html>`;
@@ -364,3 +375,6 @@ function escapeHtml(texto: string | null | undefined): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+export async function enviarFacturaImpresora(venta:Venta,empresa:Empresa){try{await abrirFactura(venta,empresa,undefined,true);notificarImpresion('Documento enviado a la cola local. Comprueba la salida física.')}catch(e){notificarImpresion(e instanceof Error?e.message:'Falló la impresión local',()=>{if(e instanceof Error&&e.message.toLowerCase().includes('incierto')){if(!window.confirm('Revisa primero la cola y el papel. ¿Confirmas que necesitas una reimpresión nueva?'))return;localStorage.removeItem('sicom-print-pendiente-'+empresa.id+'-'+venta.id)}void enviarFacturaImpresora(venta,empresa)})}}
+export async function imprimirTrasVenta(venta:Venta,empresa:Empresa,intento=0){try{const {data}=await apiClient.get<{automatica:boolean}>('/ventas/impresion');if(!data.automatica||!configLocal(empresa.id).automatica)return;const {data:d}=await apiClient.get<{estado:string;tiene_pdf:boolean}>(`/ventas/${venta.id}/dian`);if(d.estado!=='NO_APLICA'&&d.estado!=='ACEPTADA'){if(intento===0)notificarImpresion('Venta registrada. Esperando validación DIAN para imprimir automáticamente. Puedes continuar vendiendo.');if(intento<60&& !['RECHAZADA','POR_CONFIRMAR'].includes(d.estado))setTimeout(()=>void imprimirTrasVenta(venta,empresa,intento+1),10000);else notificarImpresion('Documento electrónico '+d.estado+'. Consulta Documentos; no se imprimió como factura validada.');return;}await enviarFacturaImpresora(venta,empresa)}catch(e){notificarImpresion('La venta quedó registrada. No se pudo completar la impresión: '+(e instanceof Error?e.message:''),()=>{if(e instanceof Error&&e.message.toLowerCase().includes('incierto')){if(!window.confirm('Revisa primero la cola y el papel. ¿Confirmas que necesitas una reimpresión nueva?'))return;localStorage.removeItem('sicom-print-pendiente-'+empresa.id+'-'+venta.id)}void enviarFacturaImpresora(venta,empresa)})}}

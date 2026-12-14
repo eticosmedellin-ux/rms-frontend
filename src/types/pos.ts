@@ -139,6 +139,7 @@ export interface PaginaResponse<T> {
 }
 
 export interface Venta {
+  clienteId?:number|null;
   facturaDigitalToken?:string|null;
   cufe?:string|null;
   id: number;

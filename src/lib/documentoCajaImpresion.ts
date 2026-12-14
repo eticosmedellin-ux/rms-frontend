@@ -1,12 +1,13 @@
+import {enviarLocal,notificarImpresion} from '@/lib/impresionLocal';
 import type { DocumentoCaja } from '@/types/pos';
 import type { EmpresaDocumento as Empresa } from '@/types/gestion';
 import { estiloPagina } from '@/lib/tamanoImpresion';
 
 /** Abre una ventana de impresión con el formato de recibo/comprobante/nota crédito.
  *  Reutilizado tanto en la pestaña de Caja como en el módulo unificado de Documentos. */
-export function imprimirDocumentoCaja(doc: DocumentoCaja, empresa: Empresa) {
-  const ventana = window.open('', '_blank', 'width=380,height=600');
-  if (!ventana) return;
+export function imprimirDocumentoCaja(doc: DocumentoCaja, empresa: Empresa, local=false) {
+  const ventana = local?null:window.open('', '_blank', 'width=380,height=600');
+  if (!ventana&&!local) return;
 
   const pagina = estiloPagina(empresa);
   const fecha = new Date(doc.fecha).toLocaleString('es-CO');
@@ -51,6 +52,8 @@ export function imprimirDocumentoCaja(doc: DocumentoCaja, empresa: Empresa) {
       </body>
     </html>
   `;
+  if(local){void enviarLocal(empresa.id,-doc.id,{html}).then(m=>notificarImpresion(m)).catch(e=>notificarImpresion(e instanceof Error?e.message:'Error de impresión',()=>imprimirDocumentoCaja(doc,empresa,true)));return;}
+  if(!ventana)return;
   ventana.document.write(html);
   ventana.document.close();
   ventana.focus();

@@ -1,3 +1,4 @@
+import {AvisoImpresion} from '@/features/operaciones/ImpresionConfig';
 import {lazy,Suspense} from 'react';
 const EntradaEmpresa=lazy(()=>import('@/pages/plataforma/EntradaEmpresa'));
 const AppFacturacion=lazy(()=>import('@/features/sicom/AppFacturacion'));
@@ -41,7 +42,7 @@ const modulos=[{path:"/marketing",element:<MarketingPage/>},{path:"/dashboard",e
 
 export default function App() {
   return (
-    <Suspense fallback={<p className="p-6">Cargando módulo…</p>}><Routes>
+    <><AvisoImpresion/><Suspense fallback={<p className="p-6">Cargando módulo…</p>}><Routes>
       <Route path="/entrada-empresa" element={<EntradaEmpresa />} />
       <Route path="/empresa/:acceso" element={<PerfilesLogin />} />
       <Route path="/login" element={<LoginPage />} /><Route path="/acceso-general" element={<LoginGeneralPage />} />
@@ -65,6 +66,6 @@ export default function App() {
 
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*" element={<Navigate to="/404" replace />} />
-    </Routes></Suspense>
+    </Routes></Suspense></>
   );
 }

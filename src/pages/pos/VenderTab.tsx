@@ -22,7 +22,7 @@ import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos
 import { usePosStore } from '@/stores/posStore';
 import { getApiErrorMessage } from '@/api/errors';
 import { EmptyState } from '@/components/ui/States';
-import { abrirFactura } from '@/lib/factura';
+import { abrirFactura,imprimirTrasVenta,enviarFacturaImpresora } from '@/lib/factura';
 import type { MetodoPagoVenta, TipoDescuento, Venta } from '@/types/pos';
 
 /** Un artículo que se puede vender: producto (con o sin inventario) o combo. */
@@ -414,6 +414,7 @@ export function VenderTab() {
       const mensajeCambio = venta.cambio > 0 ? ` — vuelto: $${venta.cambio.toLocaleString('es-CO')}` : '';
       setVentaExitosa(`Venta ${venta.numero} registrada por $${venta.total.toLocaleString('es-CO')}${mensajeCambio}`);
       setUltimaVenta(venta);
+      if(empresa)void imprimirTrasVenta(venta,empresa);
       setCarrito([]);
       setClienteId('');
       setPuntosCanje(0);
@@ -797,6 +798,7 @@ export function VenderTab() {
           <div className="mt-3 space-y-2 rounded-lg bg-success-50 px-3 py-2.5 text-sm text-success-600">
             <p>{ventaExitosa}</p>
             {ultimaVenta&&empresaDocumento.isError&&<p role="alert" className="text-sm text-danger-600">{getApiErrorMessage(empresaDocumento.error,'La venta está guardada, pero faltan los datos de impresión.')} <button className="underline" onClick={()=>void empresaDocumento.refetch()}>Reintentar</button></p>}
+            {ultimaVenta&&empresa&&permitido(sicom,'REIMPRIMIR')&&<button className="rounded border p-2" onClick={()=>void enviarFacturaImpresora(ultimaVenta,empresa)}>Enviar a impresora</button>}
             {ultimaVenta && permitido(sicom,'REIMPRIMIR') && (
               <button
                 disabled={!empresa}

@@ -6,7 +6,7 @@ import { useVentas } from '@/hooks/usePos';
 import { useDocumentosCaja, useRegistrarImpresion } from '@/hooks/useDocumentosCaja';
 import { useEmpresaDocumentos as useEmpresa } from '@/hooks/useEmpresaDocumentos';
 import { LoadingState, EmptyState } from '@/components/ui/States';
-import { abrirFactura } from '@/lib/factura';
+import { abrirFactura,enviarFacturaImpresora } from '@/lib/factura';
 import { imprimirDocumentoCaja } from '@/lib/documentoCajaImpresion';
 
 type TipoDocumentoUnificado = 'FACTURA' | 'RECIBO' | 'COMPROBANTE' | 'NOTA_CREDITO' | 'NOTA_DEBITO';
@@ -19,6 +19,7 @@ interface DocumentoUnificado {
   monto: number;
   fecha: string;
   accion: () => void;
+  imprimir?:()=>void;
 }
 
 const TIPO_INFO: Record<TipoDocumentoUnificado, { label: string; icono: typeof FileText; tono: string }> = {
@@ -50,6 +51,7 @@ export default function DocumentosPage() {
       monto: v.total,
       fecha: v.fecha,
       accion: () => empresa && abrirFactura(v, empresa),
+      imprimir:()=>{if(empresa)void enviarFacturaImpresora(v,empresa)},
     }));
 
     const caja: DocumentoUnificado[] = (documentosCaja ?? []).map((d) => ({
@@ -59,6 +61,7 @@ export default function DocumentosPage() {
       relacionado: d.personaRelacionada ?? '—',
       monto: d.monto,
       fecha: d.fecha,
+      imprimir:()=>{if(empresa)void registrarImpresion.mutateAsync(d.id).then(()=>imprimirDocumentoCaja(d,empresa,true))},
       accion: async () => {
         await registrarImpresion.mutateAsync(d.id);
         if (empresa) imprimirDocumentoCaja(d, empresa);
@@ -165,6 +168,7 @@ export default function DocumentosPage() {
                       {new Date(d.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}
                     </td>
                     <td className="px-4 py-3 text-right">
+                      {d.imprimir&&<button className="rounded border px-2 py-1 text-xs" disabled={!empresa} onClick={d.imprimir}>Enviar a impresora</button>}
                       <button
                         onClick={d.accion}
                         className="rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-50"

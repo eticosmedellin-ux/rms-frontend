@@ -1,3 +1,4 @@
+import {FacturacionEmpresa} from './PlanesElectronicos';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Modal} from '@/components/ui/Modal';
@@ -60,6 +61,7 @@ export function FichaEmpresaPlataforma({id,cerrar}:{id:number;cerrar:()=>void}){
    {vistaSoporte.isError?<p role="alert">{getApiErrorMessage(vistaSoporte.error)}</p>:vistaSoporte.isLoading?<p>Cargando…</p>:vistaSoporte.data?.length?vistaSoporte.data.map(v=><p key={v.id}>{v.numero} · {v.sucursal} · {dinero(v.total)}</p>):<p>No hay ventas visibles para este perfil.</p>}
    <button type="button" disabled={ocupado} className="underline" onClick={()=>void salir()}>Volver a Superadmin</button>
   </section>:<>
+   <FacturacionEmpresa empresaId={id}/>
    {ficha.isError&&<p role="alert">No se pudo abrir la ficha.</p>}
    {ficha.data&&<section className="mb-4 rounded border p-3 text-sm">
     <p>{ficha.data.empresa.estado?'Activa':'Suspendida'} · NIT {ficha.data.empresa.nit??'—'} · {ficha.data.empresa.email??'Sin correo'} · {ficha.data.empresa.telefono??'Sin teléfono'}</p>

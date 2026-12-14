@@ -1,3 +1,5 @@
+import {useEmpresaDocumentos} from '@/hooks/useEmpresaDocumentos';
+import {imprimirTrasVenta} from '@/lib/factura';
 import {AbonosCuenta,useAbonosCuenta} from '@/features/restaurante/AbonosCuenta';
 import {capturar,pendientes} from '@/features/restaurante/outbox';
 import {PedidosCapturados} from '@/features/restaurante/PedidosCapturados';
@@ -59,6 +61,7 @@ function formatoMoneda(v: number) {
 }
 
 export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClose: () => void; mesa: Mesa | null }) {
+  const empresaImpresion=useEmpresaDocumentos();
   const abrir = useAbrirComanda();
   const { data: comanda, isLoading } = useComanda(mesa?.comandaActivaId ?? null);
   const { data: cajaAbierta } = useCajaAbierta(mesa?.sucursalId ?? null);
@@ -156,7 +159,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
       return;
     }
     try {
-      await cerrar.mutateAsync({
+      const ventaCerrada=await cerrar.mutateAsync({
         comandaId: comanda.id,
         data: {
           cajaSesionId: cajaAbierta.id,
@@ -168,6 +171,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
           tipoDescuentoFacturaId: tipoDescuentoFacturaId ? Number(tipoDescuentoFacturaId) : undefined,
         },
       });
+      if(empresaImpresion.data)void imprimirTrasVenta(ventaCerrada,empresaImpresion.data);
       onClose();
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cerrar la cuenta'));

@@ -1,3 +1,4 @@
+import {FacturacionEmpresa} from './PlanesElectronicos';
 import {useQueryClient} from '@tanstack/react-query';
 import {PermisosTarjetas} from '@/components/PermisosTarjetas';
 import {usePermisos} from '@/hooks/useNucleo';
@@ -121,6 +122,7 @@ export function PlanEmpresaModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Permisos de ${empresaNombre}`} size="lg">
+      {empresaId&&<FacturacionEmpresa empresaId={empresaId}/>}
       {cargando ? (
         <LoadingState />
       ) : (

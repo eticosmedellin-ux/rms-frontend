@@ -1,3 +1,4 @@
+import {PlanesElectronicos} from './PlanesElectronicos';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {apiClient} from '@/api/client';
@@ -24,7 +25,7 @@ export function PlanesCobrosTab(){
   a.href=url;a.download=`comprobante-${c.id}.${r.data.type==='application/pdf'?'pdf':r.data.type==='image/png'?'png':'jpg'}`;
   a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- return <section className="space-y-4">
+ return <section className="space-y-4"><PlanesElectronicos/>
   <div><h2 className="text-xl font-semibold">Planes y cobros</h2><p className="text-sm text-ink-600">Configura el corte y revisa los comprobantes de cada empresa.</p></div>
   {empresas.isError&&<p role="alert">No se pudieron cargar las empresas.</p>}
   <label className="block text-sm">Empresa<select className="input" value={id} disabled={ocupado} onChange={e=>{
