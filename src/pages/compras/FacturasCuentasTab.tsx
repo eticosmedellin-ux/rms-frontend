@@ -1,3 +1,4 @@
+import {usePestanas} from '@/hooks/usePestanas';
 import {textoFactura} from './busqueda-facturas';
 import {HistorialProveedor} from '@/features/sicom/HistorialProveedor';
 import { useSearchParams } from 'react-router-dom';
@@ -9,7 +10,8 @@ import { FacturaFormModal } from '@/pages/compras/FacturaFormModal';
 import { AbonoProveedorModal } from '@/pages/compras/AbonoProveedorModal';
 import type { CuentaPorPagar } from '@/types/compras';
 
-export function FacturasCuentasTab() {
+export function FacturasCuentasTab({vista='ambas'}:{vista?:'ambas'|'historial'|'cuentas'}={}) {
+ const permite=usePestanas('COMPRAS');
   const { data: proveedores } = useProveedores();
   const [url]=useSearchParams();
   const [proveedorId, setProveedorId] = useState<number | null>(()=>url.get('origen')==='reporte'&&url.get('proveedorId')?Number(url.get('proveedorId')):null);
@@ -17,8 +19,8 @@ export function FacturasCuentasTab() {
   const [cuentaAbonando, setCuentaAbonando] = useState<CuentaPorPagar | null>(null);
 
   const [busqueda,setBusqueda]=useState('');
-  const { data: todasFacturas, isLoading: cargandoFacturas } = useFacturasPorProveedor(proveedorId);
-  const { data: cuentas, isLoading: cargandoCuentas } = useCuentasPorPagar(proveedorId);
+  const { data: todasFacturas, isLoading: cargandoFacturas } = useFacturasPorProveedor(proveedorId,vista!=='cuentas');
+  const { data: cuentas, isLoading: cargandoCuentas } = useCuentasPorPagar(proveedorId,vista!=='historial');
 
   const facturas=todasFacturas?.filter(f=>textoFactura(f).includes(busqueda.toLocaleLowerCase())).sort((a,b)=>b.fechaEmision.localeCompare(a.fechaEmision)||b.id-a.id);
   return (
@@ -40,7 +42,7 @@ export function FacturasCuentasTab() {
           </select>
         </label>
 
-        {proveedorId && (
+        {proveedorId && permite('facturas') && (
           <button
             onClick={() => setModalFacturaAbierto(true)}
             className="flex items-center gap-1.5 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700"
@@ -56,8 +58,8 @@ export function FacturasCuentasTab() {
         <EmptyState title="Selecciona un proveedor" description="Elige uno arriba para ver sus facturas y cuentas por pagar." />
       ) : (
         <div className="space-y-6">
-          <HistorialProveedor key={proveedorId} proveedorId={proveedorId} />
-          <section>
+          {vista==='ambas'&&<HistorialProveedor key={proveedorId} proveedorId={proveedorId} />}
+          {vista!=='cuentas'&&<section>
             <h3 className="mb-2 text-sm font-semibold text-ink-700">Facturas</h3>
             {cargandoFacturas ? (
               <LoadingState />
@@ -91,9 +93,9 @@ export function FacturasCuentasTab() {
             ) : (
               <EmptyState title="Sin facturas registradas para este proveedor" />
             )}
-          </section>
+          </section>}
 
-          <section>
+          {vista!=='historial'&&<section>
             <h3 className="mb-2 text-sm font-semibold text-ink-700">Cuentas por pagar</h3>
             {cargandoCuentas ? (
               <LoadingState />
@@ -137,7 +139,7 @@ export function FacturasCuentasTab() {
             ) : (
               <EmptyState title="Sin cuentas por pagar pendientes" />
             )}
-          </section>
+          </section>}
         </div>
       )}
 

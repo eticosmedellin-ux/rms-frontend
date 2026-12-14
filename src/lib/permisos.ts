@@ -48,7 +48,7 @@ export function moduloDePermiso(codigoPermiso: string): string {
 }
 
 export function puedeVerModulo(permisos: string[], modulo: string): boolean {
-  return permisos.some((p) => moduloDePermiso(p) === modulo);
+  return permisos.some((p) => moduloDePermiso(p) === modulo&&!p.endsWith('_PESTANAS'));
 }
 
 export function puedeVerRuta(permisos: string[], ruta: string): boolean {

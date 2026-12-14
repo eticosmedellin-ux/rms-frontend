@@ -105,6 +105,7 @@ export interface MovimientoInventario {
 }
 
 export interface EntradaInventarioRequest {
+  claveOperacion:string;
   productoId: number;
   sucursalId: number;
   cantidad: number;

@@ -130,6 +130,9 @@ export function useRegistrarVenta() {
       queryClient.invalidateQueries({ queryKey: ['ventas'] });
       queryClient.invalidateQueries({ queryKey: ['productos'] });
       queryClient.invalidateQueries({ queryKey: ['stock'] });
+      queryClient.invalidateQueries({queryKey:['pos-productos-paginados']});
+      queryClient.invalidateQueries({queryKey:['inventario-paginado']});
+      queryClient.invalidateQueries({queryKey:['busqueda-productos']});
       queryClient.invalidateQueries({ queryKey: ['caja-movimientos', variables.cajaSesionId] });
       queryClient.invalidateQueries({ queryKey: ['cuentas-por-cobrar'] });
     },
@@ -144,6 +147,9 @@ export function useRegistrarDevolucion() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['productos'] });
       queryClient.invalidateQueries({ queryKey: ['stock'] });
+      queryClient.invalidateQueries({queryKey:['pos-productos-paginados']});
+      queryClient.invalidateQueries({queryKey:['inventario-paginado']});
+      queryClient.invalidateQueries({queryKey:['busqueda-productos']});
       queryClient.invalidateQueries({ queryKey: ['caja-abierta'] });
       queryClient.invalidateQueries({ queryKey: ['caja-movimientos'] });
       queryClient.invalidateQueries({ queryKey: ['documentos-caja'] });
@@ -225,6 +231,9 @@ export function useConvertirCotizacion() {
       queryClient.invalidateQueries({ queryKey: ['ventas'] });
       queryClient.invalidateQueries({ queryKey: ['productos'] });
       queryClient.invalidateQueries({ queryKey: ['stock'] });
+      queryClient.invalidateQueries({queryKey:['pos-productos-paginados']});
+      queryClient.invalidateQueries({queryKey:['inventario-paginado']});
+      queryClient.invalidateQueries({queryKey:['busqueda-productos']});
     },
   });
 }

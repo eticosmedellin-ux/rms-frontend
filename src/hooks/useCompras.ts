@@ -76,19 +76,19 @@ export function useRegistrarFactura() {
   });
 }
 
-export function useFacturasPorProveedor(proveedorId: number | null) {
+export function useFacturasPorProveedor(proveedorId: number | null,activo=true) {
   return useQuery({
     queryKey: ['facturas-compra', proveedorId],
     queryFn: () => comprasApi.listarFacturasPorProveedor(proveedorId as number),
-    enabled: proveedorId !== null,
+    enabled: activo && proveedorId !== null,
   });
 }
 
-export function useCuentasPorPagar(proveedorId: number | null) {
+export function useCuentasPorPagar(proveedorId: number | null,activo=true) {
   return useQuery({
     queryKey: ['cuentas-por-pagar', proveedorId],
     queryFn: () => comprasApi.listarCuentasPorPagar(proveedorId as number),
-    enabled: proveedorId !== null,
+    enabled: activo && proveedorId !== null,
   });
 }
 

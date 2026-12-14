@@ -1,3 +1,5 @@
+import {useDemora,type Articulo} from '@/features/operaciones/Selectores';
+import type {Producto} from '@/types/inventario';
 import {PerfilClienteDian} from './PerfilClienteDian';
 import {useOpcionesCarrito} from '@/hooks/useOpcionesCarrito';
 import {enPractica,almacenamientoPestana} from '@/stores/pestanaEmpresa';
@@ -43,6 +45,7 @@ interface LineaCarrito {
   nombre: string;
   cantidad: number;
   precioUnitario: number;
+  precioAutorizado?:number;
   tipoDescuentoId: number | null;
 }
 
@@ -82,9 +85,7 @@ export function VenderTab() {
   const {data:opcionesCarrito}=useOpcionesCarrito();
   const { sucursalId } = usePosStore();
   const { data: caja } = useCajaAbierta(sucursalId);
-  const { data: productos } = useProductos();
   const { data: combos } = useCombos();
-  const { data: stockSucursal } = useStockSucursal(sucursalId);
   const { data: clientes } = useClientes();
   const { data: tiposDescuento } = useTiposDescuento();
   const empresaDocumento=useEmpresa();
@@ -97,6 +98,7 @@ export function VenderTab() {
   const {data:reservasComercio=[]}=useQuery({queryKey:['comercio-reservas'],queryFn:async()=>(await apiClient.get<{id:number;cliente_id:number;sucursal_id:number;estado_actual:string}[]>('/ventas/reservas')).data});
   const {data:sicomBase}=useSicom();
   const authMarketing=useAuthStore();
+  const preciosRegla=useQuery({queryKey:['precios-autorizados',authMarketing.empresaId],queryFn:async()=>(await apiClient.get<{bloquearDisminucion:boolean;bloquearAumento:boolean}>('/opciones-carrito/precios')).data,refetchInterval:10000,retry:false});
   const fidelidadSucursal=useQuery({queryKey:['fidelizacion-sucursal',authMarketing.empresaId,authMarketing.usuarioId,sucursalId],enabled:!!sucursalId,queryFn:async()=>(await apiClient.get<import('@/features/sicom/api').SicomConfig>('/ventas/fidelizacion-sucursal',{params:{sucursalId}})).data,retry:false,refetchInterval:15000});
   const sicom=fidelidadSucursal.data??sicomBase;
   const [codigoCupon,setCodigoCupon]=useState(''),[mensajeCupon,setMensajeCupon]=useState('');
@@ -115,6 +117,15 @@ export function VenderTab() {
   }
 
   const [busqueda, setBusqueda] = useState('');
+  const textoCatalogo=useDemora(busqueda);const [paginaCatalogo,setPaginaCatalogo]=useState(0);const [conocidos,setConocidos]=useState<Record<number,Producto&{stockActual?:number;minimo?:number}>>({});
+  useEffect(()=>setPaginaCatalogo(0),[textoCatalogo,sucursalId]);
+  useEffect(()=>setConocidos({}),[sucursalId]);
+  const catalogoRemoto=useQuery({queryKey:['pos-productos-paginados',authMarketing.empresaId,authMarketing.usuarioId,sucursalId,textoCatalogo,paginaCatalogo],enabled:!!sucursalId,retry:false,refetchInterval:15000,queryFn:async()=>(await apiClient.get<{contenido:Articulo[];hayMas:boolean}>('/productos/busqueda',{params:{q:textoCatalogo,sucursalId,pagina:paginaCatalogo,limite:30}})).data});
+  const paginaProductos=useMemo(()=>(catalogoRemoto.data?.contenido??[]).map(p=>({id:p.id,nombre:p.nombre,codigoInterno:p.codigo_interno,codigoBarras:p.codigo_barras,descripcion:null,unidadMedida:p.unidad_medida,categoria:p.categoria,marca:p.marca,precioCompra:Number(p.precio_compra),precioVenta:Number(p.precio_venta),costoPromedio:Number(p.precio_compra),impuestoTipo:p.impuesto_tipo,impuestoTarifa:Number(p.impuesto_tarifa),manejaInventario:p.maneja_inventario,estado:true,imagen:p.imagen??null,presentaciones:p.presentaciones,stockActual:Number(p.stock),minimo:Number(p.minimo)})),[catalogoRemoto.data]);
+  useEffect(()=>{setConocidos(v=>({...v,...Object.fromEntries(paginaProductos.map(p=>[p.id,p]))}));},[paginaProductos]);
+  const productos=useMemo<Array<Producto&{stockActual?:number;minimo?:number}>>(()=>Object.values({...conocidos,...Object.fromEntries(paginaProductos.map(p=>[p.id,p]))}) as Array<Producto&{stockActual?:number;minimo?:number}>,[conocidos,paginaProductos]);
+  const stockSucursal=useMemo(()=>productos.map(p=>({productoId:p.id,stockActual:p.stockActual??0,stockBajo:(p.stockActual??0)<=(p.minimo??0)})),[productos]);
+
   const [avisoStock, setAvisoStock] = useState<{productoId:number; sede:number|null; texto:string; consultar:boolean}|null>(null);
   const disponibilidad = useQuery({
     queryKey: ['disponibilidad-venta', sucursalId, avisoStock?.productoId],
@@ -206,7 +217,7 @@ export function VenderTab() {
   }, [stockSucursal]);
 
   const itemsVendibles = useMemo<ItemVendible[]>(() => {
-    const productosItems: ItemVendible[] = (productos ?? [])
+    const productosItems: ItemVendible[] = (paginaProductos ?? [])
       .filter((p) => p.estado)
       .map((p) => {
         const stockInfo = p.manejaInventario ? stockPorProducto.get(p.id) : undefined;
@@ -237,14 +248,12 @@ export function VenderTab() {
         stockBajo: false,
       }));
     return [...productosItems, ...combosItems];
-  }, [productos, combos, stockPorProducto, stockSucursal]);
+  }, [paginaProductos, combos, stockPorProducto, stockSucursal]);
 
   const itemsVisibles = useMemo(() => {
     if (!busqueda.trim()) return itemsVendibles;
     const term = busqueda.toLowerCase();
-    return itemsVendibles.filter(
-      (i) => i.nombre.toLowerCase().includes(term) || i.codigoInterno.toLowerCase().includes(term) || (i.codigoBarras?.toLowerCase().includes(term)??false) || (i.tipo==='PRODUCTO'&&(productos?.find(p=>p.id===i.id)?.presentaciones?.some(p=>p.codigo_barras?.toLowerCase().includes(term))??false))
-    );
+    return itemsVendibles.filter(i=>i.tipo==='PRODUCTO'||i.nombre.toLowerCase().includes(term)||i.codigoInterno.toLowerCase().includes(term)||(i.codigoBarras?.toLowerCase().includes(term)??false));
   }, [itemsVendibles, busqueda]);
 
   const valorCanje=sicom?.fidelizacion_activa && clienteId && modoDescuento==='NINGUNO'?puntosCanje*Number(sicom.valor_punto):0;
@@ -281,7 +290,7 @@ export function VenderTab() {
       }
       return [
         ...prev,
-        { tipo: item.tipo, itemId: item.id, nombre: item.nombre, cantidad: cantidadAgregar, precioUnitario: item.precioVenta, tipoDescuentoId: null },
+        { tipo: item.tipo, itemId: item.id, nombre: item.nombre, cantidad: cantidadAgregar, precioUnitario: item.precioVenta, precioAutorizado:item.precioVenta, tipoDescuentoId: null },
       ];
     });
     return true;
@@ -455,6 +464,7 @@ export function VenderTab() {
             <EscanerBarras alLeer={codigo => { setBusqueda(codigo); setAvisoStock(null); busquedaInputRef.current?.focus(); }} />
           </div>
         </div>
+        <div className="mb-3 flex gap-2 text-xs"><button className="rounded border px-2 py-1" disabled={paginaCatalogo===0} onClick={()=>setPaginaCatalogo(p=>p-1)}>Anterior</button><button className="rounded border px-2 py-1" disabled={!catalogoRemoto.data?.hayMas} onClick={()=>setPaginaCatalogo(p=>p+1)}>Más productos</button>{catalogoRemoto.isFetching&&<span>Buscando…</span>}{catalogoRemoto.isError&&<span role="alert">{getApiErrorMessage(catalogoRemoto.error)}</span>}</div>
         {avisoStock?.sede === sucursalId && avisoStock && <div role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           {avisoStock.texto}
           {avisoStock.consultar && disponibilidad.isFetching && <p>Consultando existencias en otras sucursales…</p>}
@@ -571,7 +581,7 @@ export function VenderTab() {
                     {calculo.data?.tributos?.[indice]?.length!==undefined&&calculo.data.tributos[indice].length>1&&calculo.data.tributos[indice].map(t=><span className="block" key={t.tipo}>{t.tipo} {t.tarifa}% · ${t.valor.toLocaleString('es-CO')}</span>)}
                     {calculo.data?.detalles[indice]&&calculo.data.modoImpuesto!=='DESACTIVADO'&&<span className="block">{calculo.data.detalles[indice].tipo} {calculo.data.detalles[indice].tarifa}% · Impuesto ${calculo.data.detalles[indice].impuesto.toLocaleString('es-CO')}</span>}
                     ${l.precioUnitario.toLocaleString('es-CO')} c/u
-                    {permitido(sicom,'MODIFICAR_PRECIO')&&<span className="block mt-1">Precio autorizado<input aria-label={`Precio de ${l.nombre}`} type="number" min="0.01" step="0.01" className="input w-28" value={l.precioUnitario} onChange={e=>setCarrito(prev=>prev.map(x=>x.tipo===l.tipo&&x.itemId===l.itemId?{...x,precioUnitario:Number(e.target.value)}:x))}/></span>}
+                    {permitido(sicom,'MODIFICAR_PRECIO')&&<span className="block mt-1">Precio autorizado<input aria-label={`Precio de ${l.nombre}`} type="number" min="0.01" step="0.01" className="input w-28" value={l.precioUnitario} disabled={!preciosRegla.data||(preciosRegla.data.bloquearDisminucion&&preciosRegla.data.bloquearAumento)} onChange={e=>{const n=Number(e.target.value),base=l.precioAutorizado??(l.tipo==='PRODUCTO'?productos?.find(p=>p.id===l.itemId)?.precioVenta:combos?.find(p=>p.id===l.itemId)?.precioVenta);if(base===undefined)return;if((preciosRegla.data?.bloquearDisminucion&&n<base)||(preciosRegla.data?.bloquearAumento&&n>base)){setError('La configuración de la empresa bloquea este cambio manual del precio autorizado');return;}setCarrito(prev=>prev.map(x=>x.tipo===l.tipo&&x.itemId===l.itemId?{...x,precioUnitario:n}:x));}}/></span>}
                     {l.tipo === 'PRODUCTO' &&
                       stockPorProducto.has(l.itemId) &&
                       (() => {

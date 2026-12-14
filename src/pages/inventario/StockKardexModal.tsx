@@ -1,3 +1,5 @@
+import {usePestanas} from '@/hooks/usePestanas';
+import {useAuthStore} from '@/stores/authStore';
 import {useQuery} from '@tanstack/react-query';
 import {apiClient} from '@/api/client';
 type RechazoRecepcion = {recepcionId:number;fecha:string;cantidad:number;motivo:string};
@@ -26,6 +28,7 @@ const TIPO_LABELS: Record<string, { label: string; tone: string }> = {
 };
 
 export function StockKardexModal({ isOpen, onClose, producto }: StockKardexModalProps) {
+  const [claveOperacion,setClaveOperacion]=useState(()=>crypto.randomUUID());const permite=usePestanas('INVENTARIO');const auth=useAuthStore();const puedeEntrada=permite('entradas')&&(auth.esSuperadmin||auth.permisos.includes('INVENTARIO_ENTRADAS_REGISTRAR'));
   const { data: sucursales } = useSucursales();
   const [sucursalId, setSucursalId] = useState<number | null>(null);
   const [mostrarFormEntrada, setMostrarFormEntrada] = useState(false);
@@ -56,12 +59,12 @@ export function StockKardexModal({ isOpen, onClose, producto }: StockKardexModal
     if (!producto || !sucursalActiva) return;
     try {
       await registrarEntrada.mutateAsync({
-        productoId: producto.id,
+        claveOperacion,productoId: producto.id,
         sucursalId: sucursalActiva,
         cantidad: Number(cantidad),
         costoUnitario: Number(costoUnitario),
       });
-      setCantidad('');
+      setClaveOperacion(crypto.randomUUID());setCantidad('');
       setCostoUnitario('');
       setMostrarFormEntrada(false);
     } catch (err) {
@@ -120,7 +123,7 @@ export function StockKardexModal({ isOpen, onClose, producto }: StockKardexModal
         </div>
 
         {/* Registrar entrada manual */}
-        {!mostrarFormEntrada ? (
+        {puedeEntrada&&(!mostrarFormEntrada ? (
           <button
             onClick={() => setMostrarFormEntrada(true)}
             className="flex items-center gap-1.5 text-sm font-medium text-ink-700 hover:text-ink-900"
@@ -168,7 +171,7 @@ export function StockKardexModal({ isOpen, onClose, producto }: StockKardexModal
               </button>
             </div>
           </div>
-        )}
+        ))}
 
         {rechazos.isError && <p className="text-xs text-ink-500">No se pudo consultar el registro de rechazos.</p>}
         {!!rechazos.data?.length && <section className="rounded-lg border p-3">
