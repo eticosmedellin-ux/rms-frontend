@@ -1,7 +1,11 @@
+import {useQueryClient} from '@tanstack/react-query';
+import {CatalogoRestaurante} from '@/features/restaurante/CatalogoRestaurante';
+import {CompartirFacturaModal} from '@/pages/pos/CompartirFacturaModal';
+import type {Venta} from '@/types/pos';
 import {apiClient} from '@/api/client';
 import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
 import {useEmpresaDocumentos} from '@/hooks/useEmpresaDocumentos';
-import {imprimirTrasVenta} from '@/lib/factura';
+import {abrirFactura,imprimirTrasVenta} from '@/lib/factura';
 import {AbonosCuenta,useAbonosCuenta} from '@/features/restaurante/AbonosCuenta';
 import {capturar,pendientes} from '@/features/restaurante/outbox';
 import {PedidosCapturados} from '@/features/restaurante/PedidosCapturados';
@@ -26,7 +30,7 @@ import {
 import { useCajaAbierta,useClientes } from '@/hooks/usePos';
 import { useUsuarios } from '@/hooks/useNucleo';
 import { useTiposDescuento } from '@/hooks/useDescuentos';
-import { SelectorProductoOCombo, type ItemSeleccionable } from '@/components/SelectorProductoOCombo';
+import { type ItemSeleccionable } from '@/components/SelectorProductoOCombo';
 import { getApiErrorMessage } from '@/api/errors';
 import { LoadingState } from '@/components/ui/States';
 import type { Mesa, EstadoItemComanda } from '@/api/restaurante';
@@ -64,8 +68,13 @@ function formatoMoneda(v: number) {
 
 export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClose: () => void; mesa: Mesa | null }) {
   const empresaImpresion=useEmpresaDocumentos();
+  const qc=useQueryClient();
+  const [nuevaComanda,setNuevaComanda]=useState<number|null>(null);
+  const [ventaFinal,setVentaFinal]=useState<Venta|null>(null);
+  const [compartir,setCompartir]=useState(false);
+  useEffect(()=>{setNuevaComanda(null);setVentaFinal(null);setCompartir(false);},[mesa?.id,isOpen]);
   const abrir = useAbrirComanda();
-  const { data: comanda, isLoading } = useComanda(mesa?.comandaActivaId ?? null);
+  const { data: comanda, isLoading } = useComanda(nuevaComanda ?? mesa?.comandaActivaId ?? null);
   const { data: cajaAbierta } = useCajaAbierta(mesa?.sucursalId ?? null);
   const { data: mesas } = useMesas();
   const { data: comandasActivas } = useComandasActivas();
@@ -108,7 +117,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
       setComandaAUnirId('');
       setItemElegido(null);
     }
-  }, [isOpen, mesa]);
+  }, [isOpen, mesa?.id]);
 
   const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,clienteId:clienteN3?Number(clienteN3):null,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
   useEffect(()=>{if(vista==='cierre'&&calculo.data)setPagos([{metodoPago:'EFECTIVO',monto:String(Math.max(0,calculo.data.total-abonado))}]);},[vista,calculo.data,abonado]);
@@ -125,7 +134,9 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
   async function handleAbrir() {
     setError(null);
     try {
-      await abrir.mutateAsync({ mesaId: mesa!.id, data: {} });
+      const creada=await abrir.mutateAsync({ mesaId: mesa!.id, data: {} });
+      qc.setQueryData(['comanda',creada.id],creada);
+      setNuevaComanda(creada.id);setVista('comanda');
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo abrir la comanda'));
     }
@@ -178,13 +189,14 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
         },
       });
       if(empresaImpresion.data)void imprimirTrasVenta(ventaCerrada,empresaImpresion.data);
-      onClose();
+      setVentaFinal(ventaCerrada);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cerrar la cuenta'));
     }
   }
 
-  if(cobroN3)return <Modal isOpen={isOpen} onClose={onClose} title="Cobro de la mesa"><CobroPendienteN3 id={cobroN3} alVolver={()=>setCobroN3('')} alRegistrar={v=>{setCobroN3('');if(empresaImpresion.data)void imprimirTrasVenta(v,empresaImpresion.data);onClose();}}/></Modal>;
+  if(ventaFinal)return <Modal isOpen={isOpen} onClose={onClose} title="Venta registrada"><div className="space-y-4"><p className="text-green-700">Cuenta cerrada · Factura {ventaFinal.numero}</p><button className="btn-primary" onClick={()=>{if(empresaImpresion.data)void abrirFactura(ventaFinal,empresaImpresion.data).catch(e=>setError(getApiErrorMessage(e)));}}>Ver y descargar factura</button><button className="btn-secondary ml-2" onClick={()=>setCompartir(true)}>Compartir factura</button>{error&&<p role="alert">{error}</p>}{compartir&&<CompartirFacturaModal venta={ventaFinal} onClose={()=>setCompartir(false)}/>}</div></Modal>;
+  if(cobroN3)return <Modal isOpen={isOpen} onClose={onClose} title="Cobro de la mesa"><CobroPendienteN3 id={cobroN3} alVolver={()=>setCobroN3('')} alRegistrar={v=>{setCobroN3('');if(empresaImpresion.data)void imprimirTrasVenta(v,empresaImpresion.data);setVentaFinal(v);}}/></Modal>;
   async function handleCancelar() {
     if (!comanda) return;
     setError(null);
@@ -477,7 +489,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                   </button>
                 </div>
               ) : null}
-              <SelectorProductoOCombo onSeleccionar={(item) => setItemElegido(item)} />
+              <CatalogoRestaurante sucursalId={mesa.sucursalId} onSeleccionar={setItemElegido}/>
             </div>
 
             <div className="max-h-72 space-y-1.5 overflow-y-auto">

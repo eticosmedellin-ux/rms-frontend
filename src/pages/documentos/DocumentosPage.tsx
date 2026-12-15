@@ -1,3 +1,4 @@
+import {CierresGuardados} from '@/features/operaciones/CierresGuardados';
 import {getApiErrorMessage} from '@/api/errors';
 import {DocumentosGestion} from '@/features/sicom/DocumentosGestion';
 import { useMemo, useState } from 'react';
@@ -89,6 +90,7 @@ export default function DocumentosPage() {
 
   return (
     <div>
+      <CierresGuardados/>
       <div className="mb-6">
         <h1 className="font-display text-xl font-semibold text-ink-800">Documentos</h1>
         <p className="mt-1 text-sm text-ink-400">

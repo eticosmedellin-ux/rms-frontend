@@ -1,3 +1,4 @@
+import {CierresGuardados} from '@/features/operaciones/CierresGuardados';
 import { useState } from 'react';
 import { Plus, Loader2, Printer, Receipt, FileMinus, FileText, CircleDollarSign } from 'lucide-react';
 import { useDocumentosCaja, useCrearDocumentoCaja, useRegistrarImpresion } from '@/hooks/useDocumentosCaja';
@@ -32,6 +33,7 @@ export function DocumentosCajaTab() {
 
   return (
     <div>
+      <CierresGuardados/>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-ink-400">
           {documentos?.length ?? 0} documento{documentos?.length === 1 ? '' : 's'} emitido

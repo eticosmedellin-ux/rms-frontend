@@ -1,5 +1,5 @@
+import {PlatosConfiguracion} from '@/features/restaurante/PlatosConfiguracion';
 import {CajaBar} from '@/pages/pos/CajaBar';
-import {DisponibilidadN3} from '@/features/operaciones/OperacionN3';
 import {useAuthStore} from '@/stores/authStore';
 import {usePestanas} from '@/hooks/usePestanas';
 import {usePermisosOperacion} from '@/hooks/usePermisosOperacion';
@@ -813,5 +813,5 @@ function HistorialComandas() {
   );
 }
 
-export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Operaciones · Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='platos'&&tabs('operacion')&&<DisponibilidadN3/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
+export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='platos'&&tabs('operacion')&&<PlatosConfiguracion/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
 export function ReporteRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE');return p.reportes&&tabs('analitica')?<AnaliticaTab/>:null;}

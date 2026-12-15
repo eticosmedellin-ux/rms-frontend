@@ -57,7 +57,7 @@ export function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: stri
           <strong>${escapeHtml(d.producto)}</strong>
           <div class="linea-termica"><span>${formatearNumero(d.cantidad)} × ${formatearMoneda(d.precioUnitario)}</span><b>${formatearMoneda(d.subtotalLinea)}</b></div>
           ${d.descuentoLinea > 0 ? `<div>Descuento: −${formatearMoneda(d.descuentoLinea)}</div>` : ''}
-          ${d.impuestoMonto != null && d.impuestoMonto > 0 ? `<div>Impuesto de la línea: ${formatearMoneda(d.impuestoMonto)}</div>` : ''}
+          ${d.impuestoMonto != null && d.impuestoMonto > 0 ? `<div>Impuesto: ${formatearMoneda(d.impuestoMonto)}</div>` : ''}
         </td></tr>` : `
         <tr class="${i % 2 === 0 ? 'par' : ''}">
           <td>${escapeHtml(d.producto)}</td>
