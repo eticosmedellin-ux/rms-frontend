@@ -1,5 +1,6 @@
 import {enviarLocal,configLocal,notificarImpresion} from '@/lib/impresionLocal';
 import {apiClient} from '@/api/client';
+import {getApiErrorMessage} from '@/api/errors';
 import type { Venta } from '@/types/pos';
 import type { EmpresaDocumento as Empresa } from '@/types/gestion';
 import { estiloPagina } from '@/lib/tamanoImpresion';
@@ -15,7 +16,13 @@ export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string
   const ventana = local?null:window.open('', '_blank', 'width=820,height=1000');
   if (!ventana&&!local) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
 
-  try{const r=await apiClient.get<Blob>(`/ventas/${venta.id}/documento.pdf`,{responseType:'blob'});if(local){await enviarLocal(empresa.id,venta.id,{pdf:r.data});return;}if(!ventana)return;const url=URL.createObjectURL(r.data);ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);}catch(e){ventana?.close();if(local)throw e;window.alert('No se pudo recuperar el documento. Revisa estado DIAN, conexión y permisos.');}
+  try{
+    // Use the same original endpoint as Documentos, keyed by sale and tenant, never by a guessed CUFE.
+    const estado=(await apiClient.get<{estado:string}>(`/ventas/${venta.id}/dian`)).data;
+    const electronica=estado.estado!=='NO_APLICA';
+    if(electronica&&estado.estado!=='ACEPTADA')throw new Error('El documento electrónico está '+estado.estado+'. Consulta su estado en Documentos; no vuelvas a registrar la venta.');
+    const ruta=electronica?`/ventas/${venta.id}/dian/pdf`:`/ventas/${venta.id}/documento.pdf`;
+    const r=await apiClient.get<Blob>(ruta,{responseType:'blob'});if(local){await enviarLocal(empresa.id,venta.id,{pdf:r.data});return;}if(!ventana)return;const url=URL.createObjectURL(r.data);ventana.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);}catch(e){ventana?.close();if(local)throw e;let mensaje=e instanceof Error?e.message:getApiErrorMessage(e);const dato=(e as {response?:{data?:unknown}}).response?.data;if(dato instanceof Blob){try{const detalle=JSON.parse(await dato.text());mensaje=detalle.mensaje??detalle.message??'No se pudo recuperar el documento original';}catch{mensaje='No se pudo recuperar el documento original. Revisa el estado en Documentos.';}}else if((e as {response?:unknown}).response){mensaje=getApiErrorMessage(e);}window.alert(mensaje);}
 
 }
 

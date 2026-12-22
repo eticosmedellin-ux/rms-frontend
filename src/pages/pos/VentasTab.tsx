@@ -160,7 +160,7 @@ export function VentasTab() {
               <tr key={v.id} className="hover:bg-ink-50/60">
                 <td className="px-4 py-3 font-mono text-xs text-ink-600">{v.numero}</td>
                 <td className="px-4 py-3 font-mono text-xs text-ink-600">
-                  {v.numeroFactura ?? <span className="text-ink-300">Sin facturar</span>}
+                  {v.numeroFactura ?? (v.numero.startsWith("POS-") ? <span>POS · {v.numero}</span> : <span className="text-ink-300">Sin facturar</span>)}
                 </td>
                 <td className="px-4 py-3 text-ink-700">{v.cliente}</td>
                 <td className="px-4 py-3 text-ink-500">{v.tipoVenta}</td>

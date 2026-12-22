@@ -395,7 +395,7 @@ export function VenderTab() {
         })),
         pagos: pagos.map((p) => ({ metodoPago: p.metodoPago, monto: Number(p.monto) || 0 })),
         tipoDescuentoFacturaId: modoDescuento === 'FACTURA' ? tipoDescuentoFacturaId : undefined,
-        facturar: dianContexto.data?.activa?true:facturarVenta,
+        facturar: facturarVenta,
         totalEsperado:total,
         comprobantesAdicionales:opcionesCarrito?.comprobantes===false?undefined:comprobantesAdicionales,
         formulaBase64:opcionesCarrito?.formula===false?undefined:formulaBase64,
@@ -553,7 +553,7 @@ export function VenderTab() {
           <h3 className="flex items-center gap-2 font-display text-base font-semibold text-ink-800">
             <ShoppingCart size={18} />
             Carrito
-            <span className="ml-2 inline-flex gap-1 text-xs" aria-label="Tipo de documento"><button type="button" disabled={dianContexto.data?.activa||!dianContexto.data} className={`rounded border px-2 py-1 ${!dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title={dianContexto.data?.activa?'La empresa tiene emisión electrónica obligatoria':'Venta POS'}>POS</button><button type="button" disabled={!dianContexto.data?.activa} className={`rounded border px-2 py-1 ${dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title="La emisión se activa desde Plataforma → Factura electrónica">Factura electrónica{dianContexto.data?.activa?` · ${dianContexto.data.ambiente==='PRODUCCION'?'Producción':'Pruebas'}`:''}</button></span>
+            <span className="ml-2 inline-flex gap-1 text-xs" aria-label="Tipo de documento"><button type="button" disabled={!dianContexto.data} aria-pressed={!facturarVenta||!dianContexto.data?.activa} onClick={()=>setFacturarVenta(false)} className={`rounded border px-2 py-1 ${!facturarVenta||!dianContexto.data?.activa?'bg-ink-800 text-white':''}`} title="Comprobante interno POS; consecutivo propio y sin envío DIAN">POS</button><button type="button" disabled={!dianContexto.data?.activa} aria-pressed={!!dianContexto.data?.activa&&facturarVenta} onClick={()=>setFacturarVenta(true)} className={`rounded border px-2 py-1 ${dianContexto.data?.activa&&facturarVenta?'bg-ink-800 text-white':''}`} title="Emite con la resolución electrónica configurada">Factura electrónica{dianContexto.data?.activa?` · ${dianContexto.data.ambiente==='PRODUCCION'?'Producción':'Pruebas'}`:''}</button></span>
           </h3>
           {carrito.length > 0 && (
             <button
@@ -781,7 +781,7 @@ export function VenderTab() {
               }}/><span className="text-xs text-ink-400">{cargandoAdjuntos?'Leyendo archivos…':comprobantesAdicionales.map(a=>a.nombre).join(', ')}</span></label>}
             {opcionesCarrito?.reserva!==false&&<label className="block text-sm">Reserva del cliente<select className="input" value={reservaId} onChange={e=>setReservaId(e.target.value)}><option value="">Sin reserva</option>{reservasComercio.filter(r=>r.cliente_id===Number(clienteId)&&r.sucursal_id===sucursalId&&r.estado_actual==='ACTIVA').map(r=><option key={r.id} value={r.id}>Reserva #{r.id}</option>)}</select></label>}
             {opcionesCarrito?.formula!==false&&<label className="block text-sm my-3">Soporte de fórmula (solo si el producto lo requiere)<input type="file" accept="application/pdf,image/png,image/jpeg" onChange={e=>{const f=e.target.files?.[0];if(!f){setFormulaBase64(undefined);return;}if(f.size>5*1024*1024){setError('El soporte admite hasta 5 MB');e.target.value='';return;}const lector=new FileReader();lector.onload=()=>setFormulaBase64(String(lector.result));lector.readAsDataURL(f);}}/><span className="text-xs text-slate-500">El soporte se guarda con acceso restringido. Verifica la fórmula antes de entregar.</span></label>}
-            {dianContexto.data?.activa&&clienteId&&clientes?.find(c=>String(c.id)===clienteId)?.documento!=='222222222222'&&<PerfilClienteDian key={clienteId} id={Number(clienteId)}/>}
+            {dianContexto.data?.activa&&facturarVenta&&clienteId&&clientes?.find(c=>String(c.id)===clienteId)?.documento!=='222222222222'&&<PerfilClienteDian key={clienteId} id={Number(clienteId)}/>}
             {registroRapido&&<div className="space-y-2 border rounded p-3"><label className="block text-xs">Nombre<input className="input" value={nombreRapido} onChange={e=>setNombreRapido(e.target.value)} maxLength={150}/></label><label className="block text-xs">Documento (opcional)<input className="input" value={documentoRapido} onChange={e=>setDocumentoRapido(e.target.value)} maxLength={30}/></label><label className="block text-xs">Correo electrónico<input type="email" className="input" value={telefonoRapido} onChange={e=>setTelefonoRapido(e.target.value)} maxLength={150}/></label><button disabled={!nombreRapido.trim()||crearCliente.isPending} onClick={registrarClienteRapido} className="rounded bg-slate-800 text-white p-2">Guardar y seleccionar</button></div>}
             {sicom?.fidelizacion_activa&&clienteId&&<div className="border rounded p-3 text-xs"><p>Puntos disponibles: {clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0}</p><p>Esta compra suma {Math.floor(total/Number(sicom.pesos_por_punto))+Number(sicom.puntos_por_compra)} puntos.</p>{Number(sicom.valor_punto)>0&&modoDescuento==='NINGUNO'&&<label className="block mt-2">Puntos a canjear (mínimo {sicom.minimo_canje})<input className="input" type="number" min={0} max={clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0} step={1} value={puntosCanje} onChange={e=>setPuntosCanje(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label>}{valorCanje>0&&<p>Descuento por puntos: ${valorCanje.toLocaleString('es-CO')}</p>}</div>}
           </div>
@@ -789,12 +789,12 @@ export function VenderTab() {
           <label className="flex items-center gap-2 pt-1">
             <input
               type="checkbox"
-              checked={dianContexto.data?.activa?true:facturarVenta}
-              disabled={dianContexto.data?.activa}
+              checked={facturarVenta}
+              disabled={!dianContexto.data}
               onChange={(e) => setFacturarVenta(e.target.checked)}
               className="h-4 w-4"
             />
-            <span className="text-xs text-ink-600">Generar factura formal para esta venta</span>
+            <span className="text-xs text-ink-600">{dianContexto.data?.activa ? "Emitir factura electrónica (desmarcado: comprobante POS interno)" : "Generar factura formal interna para esta venta"}</span>
           </label>
         </div>
 
