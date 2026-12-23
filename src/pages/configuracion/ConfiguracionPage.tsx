@@ -32,7 +32,7 @@ import { comprimirImagen } from '@/api/imagen';
 import { useTiposNegocioActivos } from '@/hooks/usePlataforma';
 
 const SECCIONES=[['empresa','Mi empresa'],['acceso','Cuenta y perfiles'],['pagos','Métodos de pago'],['redes','Redes y bancos'],['sistema','Sistema'],['ventas','Ventas'],['inventario','Inventario'],['operaciones','Restaurante'],['dashboard','Dashboard diario'],['impresion','Impresión'],['impuestos','Impuestos y categorías'],['fidelizacion','Fidelización'],['facturadores','Usuarios de facturación'],['tutorial','Tutoriales']] as const;
-const GRUPOS=[['Empresa y acceso',['empresa','acceso','redes']],['Operación',['pagos','ventas','inventario','operaciones','dashboard','impuestos','fidelizacion','facturadores']],['Documentos y sistema',['impresion','sistema']],['Aprender a usar SICOM',['tutorial']]] as const;
+const GRUPOS=[['Empresa y acceso',['empresa','acceso','redes']],['Operación',['pagos','ventas','inventario','operaciones','dashboard','impuestos','fidelizacion','facturadores']],['Documentos y sistema',['impresion','sistema']],['Aprender a usar SICOMEP',['tutorial']]] as const;
 const DETALLES:Record<string,string>={dashboard:'Programación y plantilla visual de correo para cualquier empresa',operaciones:'Platos, catálogo y operación de restaurante',empresa:'Identificación, contacto, logo y tipo de negocio',acceso:'Ingreso de empresa, contraseña y perfiles',pagos:'Medios disponibles para cobrar',redes:'Contacto, redes sociales y datos bancarios',sistema:'Idioma, moneda, zona horaria y tema',ventas:'Opciones del punto de venta',inventario:'Reglas generales de existencias',impresion:'Impresora, tiquetes, tamaño y contenido',impuestos:'Categorías, subcategorías, reglas y aplicación masiva',facturacion:'Proveedor y datos de facturación electrónica',fidelizacion:'Reglas y beneficios de clientes',facturadores:'Acciones de usuarios dedicados a facturar',tutorial:'Simuladores por módulo con datos de demostración'};
 export default function ConfiguracionPage() {
  const [params]=useSearchParams();
@@ -693,7 +693,7 @@ function VentasGeneralCard() {
             onChange={(e) => setExigirSoporteTransferencia(e.target.checked)} className="mt-0.5 h-4 w-4" />
           <span>
             <span className="block text-sm font-medium text-ink-700">Exigir comprobante de transferencia en ventas</span>
-            <span className="block text-xs text-ink-400">Si lo desactivas, el trabajador podrá omitir el comprobante. SICOM registrará la venta y generará una alerta. Para tarjeta sigue siendo obligatorio.</span>
+            <span className="block text-xs text-ink-400">Si lo desactivas, el trabajador podrá omitir el comprobante. SICOMEP registrará la venta y generará una alerta. Para tarjeta sigue siendo obligatorio.</span>
           </span>
         </label>
 

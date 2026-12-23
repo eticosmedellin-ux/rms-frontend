@@ -101,7 +101,7 @@ export function useVozBot(){
   const partes=prepararLectura(texto);
   if(!partes.length)return;
   const voz=voces.find(v=>v.voiceURI===vozElegida)??voces[0];
-  if(!voz){avisar('No hay una voz local en español latino. Instala una voz de español latino en tu equipo y vuelve a abrir SICOM.');return;}
+  if(!voz){avisar('No hay una voz local en español latino. Instala una voz de español latino en tu equipo y vuelve a abrir SICOMEP.');return;}
   const sesion:{mensaje:number;frase:SpeechSynthesisUtterance|null}={mensaje,frase:null};
   reproduccion.current=sesion;setLeyendo(mensaje);avisar('');
   function siguiente(i:number){

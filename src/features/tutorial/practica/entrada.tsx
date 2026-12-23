@@ -55,7 +55,7 @@ function Practica(){
  return <>
   <style>{'.practica-objetivo{outline:3px solid #059669!important;outline-offset:3px;box-shadow:0 0 0 6px #6ee7b760!important;scroll-margin:9rem}'}</style>
   <header className="sticky top-0 z-30 space-y-2 border-b border-amber-300 bg-amber-50 p-3 sm:px-6">
-   <p className="text-xs font-bold uppercase tracking-wide text-amber-900">SICOM · Práctica aislada · Datos ficticios</p>
+   <p className="text-xs font-bold uppercase tracking-wide text-amber-900">SICOMEP · Práctica aislada · Datos ficticios</p>
    <h1 className="font-semibold">{titulo||caso.titulo}</h1>
    {nota&&<p className="text-sm">{nota}</p>}
    {!libre&&!caso.acciones&&<progress aria-label="Progreso de la guía" max={total} value={hecho?total:indice+1} className="w-full max-w-xs accent-emerald-700"/>}

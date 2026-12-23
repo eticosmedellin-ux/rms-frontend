@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { loginSchema, type LoginFormValues } from '@/pages/login-schema';
 import { useNoticiasLoginActivas } from '@/hooks/usePlataforma';
 
-/** Íconos grandes y difuminados flotando en el fondo — son los mismos 5 del logo de SICOM
+/** Íconos grandes y difuminados flotando en el fondo — son los mismos 5 del logo de SICOMEP
  *  (Punto de venta, Inventario, Facturación electrónica, Reportes, Multiusuario), no formas
  *  abstractas genéricas. Cada uno con su propia posición, tamaño y color (navy o verde,
  *  alternando como en la marca) para dar profundidad. */
@@ -78,7 +78,7 @@ export default function LoginGeneralPage() {
 
       {/* Hexágono real del logo, gigante y muy difuminado, como marca de agua ambiental */}
       <img
-        src={apariencia.activo&&apariencia.logoId?imagenUrl(apariencia.logoId):"/branding/sicom-hexagono.png"}
+        src={apariencia.activo&&apariencia.logoId&&!['SICOM','SICOMEP','SICOM-POS'].includes(apariencia.nombre.toUpperCase())?imagenUrl(apariencia.logoId):"/branding/sicom-hexagono.png"}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute -right-20 top-1/4 w-[26rem] rotate-12 opacity-[0.10] blur-sm motion-reduce:animate-none"

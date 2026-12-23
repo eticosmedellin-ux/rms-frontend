@@ -38,7 +38,7 @@ export default function MenuPublicoPage() {
           </div>
         )}
 
-        <p className="mt-10 text-center text-[11px] text-ink-300">Generado con SICOM — Sistema Integrado Comercial</p>
+        <p className="mt-10 text-center text-[11px] text-ink-300">Generado con SICOMEP — Sistema Integrado Comercial</p>
       </div>
     </div>
   );

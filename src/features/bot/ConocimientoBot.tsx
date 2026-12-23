@@ -13,16 +13,16 @@ export function ConocimientoBot(){
  const dudas=useConsultasSinRespuesta(),atender=useMarcarConsultaAtendida();
  const grupos=new Map<string,NonNullable<typeof dudas.data>>();
  for(const d of dudas.data??[]){
-  if(d.atendida||d.rutaResumen!=='SICOM BOT'||!d.comentarioAdicional)continue;
+  if(d.atendida||d.rutaResumen!=='SICOMEP BOT'||!d.comentarioAdicional)continue;
   const clave=normal(d.comentarioAdicional);if(!clave)continue;
   const grupo=grupos.get(clave)??[];grupo.push(d);grupos.set(clave,grupo);
  }
  async function ejecutar(fn:()=>Promise<unknown>){setOcupado(true);setError('');try{await fn();await q.refetch();}catch(e){setError(getApiErrorMessage(e));}finally{setOcupado(false);}}
  return <section className="space-y-3 rounded border bg-white p-4">
-  <h3 className="font-bold">Conocimiento general de SICOM BOT</h3>
+  <h3 className="font-bold">Conocimiento general de SICOMEP BOT</h3>
   <p className="text-sm">Convierte una duda revisada en una expresión general. Omite nombres, documentos y datos de empresas. Publicar cambia cómo el bot interpreta esa expresión para todos los usuarios.</p>
   <details className="rounded border p-3">
-   <summary>Dudas de SICOM BOT por revisar: {grupos.size} grupos</summary>
+   <summary>Dudas de SICOMEP BOT por revisar: {grupos.size} grupos</summary>
    {dudas.isError&&<p>No se pudieron cargar las dudas.</p>}
    {[...grupos.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,30).map(([clave,grupo])=><article key={clave} className="my-2 rounded border p-2 text-sm">
     <p>{grupo[0].comentarioAdicional} · {grupo.length} reportes</p>

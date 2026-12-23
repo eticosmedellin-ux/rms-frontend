@@ -52,7 +52,7 @@ export function ProblemasAyuda({admin=false}:{admin?:boolean}){
  const resultados=(q.data??[]).filter(p=>coincide(p.categoria+' '+p.titulo+' '+p.solucion,busqueda));
  return <section className="space-y-3">
   <div className="flex flex-wrap items-center justify-between gap-2">
-   <div><h3 className="font-semibold">Problemas frecuentes</h3><p className="text-xs text-ink-600">{admin?'Publica soluciones y videos para los usuarios de SICOM.':'Busca lo que te pasó y consulta cómo resolverlo.'}</p></div>
+   <div><h3 className="font-semibold">Problemas frecuentes</h3><p className="text-xs text-ink-600">{admin?'Publica soluciones y videos para los usuarios de SICOMEP.':'Busca lo que te pasó y consulta cómo resolverlo.'}</p></div>
    {admin&&<button type="button" className="sicom-accion sicom-accion-principal" onClick={()=>editar(vacio)}><Plus size={16}/> Nuevo problema</button>}
   </div>
   <input type="search" className="input" aria-label="Buscar problema frecuente" placeholder="Ej. Error al ingresar una compra" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/>

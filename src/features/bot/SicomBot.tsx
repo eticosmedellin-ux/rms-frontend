@@ -132,18 +132,18 @@ export function SicomBot({identidad}:{identidad:string}){
  }
  async function reportar(){
   const t=historial.at(-1);if(!t||t.enviada||enviando )return;
-  if(!window.confirm('Se enviará solo tu pregunta al equipo que revisa SICOM BOT. No compartas datos privados. ¿Continuar?'))return;
+  if(!window.confirm('Se enviará solo tu pregunta al equipo que revisa SICOMEP BOT. No compartas datos privados. ¿Continuar?'))return;
   setEnviando(true);setAviso('');
   try{
-   await apiClient.post('/ayuda/consulta-sin-respuesta',{rutaResumen:'SICOM BOT',comentarioAdicional:t.pregunta});
+   await apiClient.post('/ayuda/consulta-sin-respuesta',{rutaResumen:'SICOMEP BOT',comentarioAdicional:t.pregunta});
    setHistorial(prev=>prev.map(x=>x===t?{...x,enviada:true}:x));setAviso('Duda enviada a soporte.');
   }catch{setAviso('No se pudo enviar la duda. Inténtalo de nuevo.');}finally{setEnviando(false);}
  }
  return <>
-  <button ref={boton} type="button" title="SICOM BOT" aria-label="Abrir SICOM BOT" aria-expanded={estado==='abierto'} className="sicom-accion px-2" onClick={()=>estado==='abierto'?cerrar('minimizado'):setEstado('abierto')}><Bot size={19}/><span className="hidden lg:inline">SICOM BOT</span></button>
-  {estado==='minimizado'&&<button type="button" className="sicom-accion sicom-accion-principal fixed bottom-24 right-4 z-40" onClick={()=>setEstado('abierto')}><Bot size={18}/> SICOM BOT</button>}
-  {estado==='abierto'&&<section aria-label="Conversación con SICOM BOT" className="fixed bottom-20 right-3 z-50 flex max-h-[min(36rem,78dvh)] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-xl border bg-white shadow-xl" onKeyDown={e=>{if(e.key==='Escape')cerrar('cerrado');}}>
-   <header className="flex items-center gap-2 rounded-t-xl border-b bg-ink-50 p-3"><Bot size={19}/><h2 className="flex-1 font-bold">SICOM BOT</h2>
+  <button ref={boton} type="button" title="SICOMEP BOT" aria-label="Abrir SICOMEP BOT" aria-expanded={estado==='abierto'} className="sicom-accion px-2" onClick={()=>estado==='abierto'?cerrar('minimizado'):setEstado('abierto')}><Bot size={19}/><span className="hidden lg:inline">SICOMEP BOT</span></button>
+  {estado==='minimizado'&&<button type="button" className="sicom-accion sicom-accion-principal fixed bottom-24 right-4 z-40" onClick={()=>setEstado('abierto')}><Bot size={18}/> SICOMEP BOT</button>}
+  {estado==='abierto'&&<section aria-label="Conversación con SICOMEP BOT" className="fixed bottom-20 right-3 z-50 flex max-h-[min(36rem,78dvh)] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-xl border bg-white shadow-xl" onKeyDown={e=>{if(e.key==='Escape')cerrar('cerrado');}}>
+   <header className="flex items-center gap-2 rounded-t-xl border-b bg-ink-50 p-3"><Bot size={19}/><h2 className="flex-1 font-bold">SICOMEP BOT</h2>
     <button type="button" className="rounded p-2" aria-label="Minimizar chat" onClick={()=>cerrar('minimizado')}><Minus size={17}/></button>
     <button type="button" className="rounded p-2" aria-label="Cerrar chat" onClick={()=>cerrar('cerrado')}><X size={17}/></button>
    </header>
@@ -166,14 +166,14 @@ export function SicomBot({identidad}:{identidad:string}){
     </div>}
    </div>
    <div role="log" aria-live="polite" className="min-h-32 flex-1 space-y-3 overflow-auto p-3 text-sm">
-    {!historial.length&&<p>¿Qué necesitas hacer en SICOM? Escríbeme con tus propias palabras.</p>}
+    {!historial.length&&<p>¿Qué necesitas hacer en SICOMEP? Escríbeme con tus propias palabras.</p>}
     {historial.map((t,i)=><div key={i} className="space-y-2">
      <p className="ml-6 rounded-xl bg-emerald-100 p-2"><strong>Tú: </strong>{t.pregunta}</p>
      <div className="mr-4 space-y-2 rounded-xl bg-ink-50 p-2"><p className="whitespace-pre-line">{t.respuesta.texto}</p>
       {voz.puedeLeer&&<button type="button" className="sicom-accion inline-flex items-center gap-1 text-xs" disabled={voz.dictado!=='inactivo'} aria-pressed={voz.leyendo===i} onClick={()=>voz.escuchar(i,t.respuesta.texto,setAviso)}>{voz.leyendo===i?<><Square size={13}/> Detener lectura</>:<><Volume2 size={14}/> Escuchar</>}</button>}
       {t.respuesta.antecedentes?.map((a,i)=><button key={i} type="button" className="sicom-accion" disabled={gestion||consultando} onClick={()=>abrirChat(a.id)}>Abrir: {a.titulo}</button>)}
       {t.respuesta.externa&&<div className="space-y-1 text-xs"><p>Consulta web · {new Date(t.respuesta.externa.consultado).toLocaleString('es-CO')}</p>{t.respuesta.externa.fuentes.filter(f=>enlaceSeguro(f.url)).map(f=><a key={f.url} className="block underline" target="_blank" rel="noopener noreferrer" href={f.url}>{f.titulo||f.url}</a>)}</div>}
-      {t.respuesta.fuente?.startsWith('/')&&!t.respuesta.fuente.startsWith('//')&&<Link className="sicom-accion" to={t.respuesta.fuente}>Abrir fuente en SICOM</Link>}
+      {t.respuesta.fuente?.startsWith('/')&&!t.respuesta.fuente.startsWith('//')&&<Link className="sicom-accion" to={t.respuesta.fuente}>Abrir fuente en SICOMEP</Link>}
       {t.respuesta.opciones?.map(o=><a key={o.id} className="sicom-accion" target="_blank" rel="noopener noreferrer" href={urlPractica(o.id,'solucion',o.titulo,o.nota)}>Abrir práctica: {o.titulo}</a>)}
      </div>
     </div>)}<div ref={final}/>
@@ -181,7 +181,7 @@ export function SicomBot({identidad}:{identidad:string}){
    {guias.isError&&<p className="px-3 text-xs text-ink-600">Las guías adicionales no cargaron. Puedes usar el catálogo base.</p>}
    {consultando&&<p role="status" className="px-3 text-xs">Interpretando la pregunta…</p>}
    {aviso&&<p role="status" className="px-3 text-xs">{aviso}</p>}
-   {estadoIntencion.data?.activa&&<label className="mx-3 my-1 flex items-center gap-2 text-xs" title="Solo se envía la pregunta escrita y el tipo de consulta anterior; no se envían resultados de SICOM."><input type="checkbox" checked={permitirInterpretacion} onChange={e=>setPermitirInterpretacion(e.target.checked)}/> Ayuda para interpretar preguntas con IA externa</label>}
+   {estadoIntencion.data?.activa&&<label className="mx-3 my-1 flex items-center gap-2 text-xs" title="Solo se envía la pregunta escrita y el tipo de consulta anterior; no se envían resultados de SICOMEP."><input type="checkbox" checked={permitirInterpretacion} onChange={e=>setPermitirInterpretacion(e.target.checked)}/> Ayuda para interpretar preguntas con IA externa</label>}
    {estadoWeb.data?.activo&&publica===null&&<button type="button" disabled={consultando||gestion} className="mx-3 my-1 self-start text-xs underline" onClick={()=>{const q=sugerencia||texto;setPublica(q);setTema(temaPublico(q));setConfirmada(false);}}>Buscar información pública en Internet</button>}
    {publica!==null&&<form className="space-y-2 border-t p-3 text-xs" onSubmit={e=>{e.preventDefault();void externa();}}>
     <label>Pregunta pública que se enviará al proveedor<textarea className="input" required maxLength={500} value={publica} onChange={e=>{setPublica(e.target.value);setTema(temaPublico(e.target.value));setConfirmada(false);}}/></label>

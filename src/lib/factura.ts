@@ -14,7 +14,7 @@ import { estiloPagina } from '@/lib/tamanoImpresion';
 export async function abrirFactura(venta: Venta, empresa: Empresa, cufe?: string, local=false) {
   cufe=cufe||venta.cufe||undefined;
   const ventana = local?null:window.open('', '_blank', 'width=820,height=1000');
-  if (!ventana&&!local) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOM y pulsa nuevamente el botón de factura.');return;}
+  if (!ventana&&!local) {window.alert('El navegador bloqueó la factura. Permite las ventanas emergentes para SICOMEP y pulsa nuevamente el botón de factura.');return;}
 
   try{
     // Use the same original endpoint as Documentos, keyed by sale and tenant, never by a guessed CUFE.
@@ -34,7 +34,7 @@ function contenidoQr(venta: Venta, empresa: Empresa, cufe?: string): string {
   if(venta.facturaDigitalToken)return window.location.origin+'/factura-digital/'+venta.facturaDigitalToken;
   const nit = empresa.nit ?? 'SIN-NIT';
   const numero = venta.numeroFactura || venta.numero;
-  return `SICOM|NIT:${nit}|FACTURA:${numero}|FECHA:${venta.fecha}|TOTAL:${venta.total}|VENTA:${venta.id}`;
+  return `SICOMEP|NIT:${nit}|FACTURA:${numero}|FECHA:${venta.fecha}|TOTAL:${venta.total}|VENTA:${venta.id}`;
 }
 
 function urlQr(contenido: string): string {
@@ -343,7 +343,7 @@ export function construirHtmlFactura(venta: Venta, empresa: Empresa, cufe?: stri
     </div>
   </div>` : ''}
 
-  <div class="marca-sicom">${escapeHtml(nombreEmpresa)}<br/>Generado con <b>SICOM</b> – Sistema Integrado Comercial.</div>
+  <div class="marca-sicom">${escapeHtml(nombreEmpresa)}<br/>Generado con <b>SICOMEP</b> – Sistema Integrado Comercial.</div>
 
 </body>
 </html>`;

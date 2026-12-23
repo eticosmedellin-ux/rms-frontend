@@ -38,7 +38,7 @@ export function motorDemo(cerrada=false,evento:(op:string)=>void=()=>{}):AxiosAd
   if(metodo==='get'){
    switch(path){
     case '/sicom/me':return ok({facturador:false,acciones:[],fidelizacion_activa:false});
-    case '/empresa':return ok({id:1,nombre:'Empresa de práctica',nombreComercial:'SICOM DEMO',confirmarAntesDeVenta:false});
+    case '/empresa':return ok({id:1,nombre:'Empresa de práctica',nombreComercial:'SICOMEP DEMO',confirmarAntesDeVenta:false});
     case '/sucursales':return ok([{id:1,nombre:sede,estado:true},{id:2,nombre:'Sucursal norte demo',estado:true}]);
     case '/productos':return ok(productos);
     case '/categorias':case '/marcas':return ok([]);

@@ -31,9 +31,9 @@ export default function TiendaAplicaciones(){
  }
  return <div className="space-y-5">
   <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-slate-900 p-6 text-white">
-   <div><div className="mb-2 inline-flex items-center gap-2 text-sm text-emerald-300"><Boxes size={18}/> SICOM · Catálogo de empresa</div>
+   <div><div className="mb-2 inline-flex items-center gap-2 text-sm text-emerald-300"><Boxes size={18}/> SICOMEP · Catálogo de empresa</div>
     <h1 className="text-2xl font-semibold">Tienda de aplicaciones</h1>
-    <p className="mt-1 text-sm text-slate-300">Consulta todos los módulos de SICOM y activa los que tu empresa tiene autorizados.</p>
+    <p className="mt-1 text-sm text-slate-300">Consulta todos los módulos de SICOMEP y activa los que tu empresa tiene autorizados.</p>
    </div>
    <button type="button" className="flex items-center gap-2 rounded-lg border border-slate-400 bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20" onClick={()=>setParams(avisos?{}:{avisos:'1'},{replace:true})} aria-expanded={avisos}><Bell size={16}/> Actualizaciones <span className="rounded bg-white/15 px-1.5">{novedades.length}</span></button>
   </header>

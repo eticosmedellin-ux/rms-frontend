@@ -24,7 +24,7 @@ export function AdminBiblioteca(){
    <label>Módulo<select className="input" value={grupo} onChange={e=>{setGrupo(e.target.value);setPlantilla('');}}>{grupos.map(g=><option key={g}>{g}</option>)}</select></label>
    <label>Acción<select className="input" required value={plantilla} onChange={e=>setPlantilla(e.target.value)}><option value="">Selecciona una acción</option>{biblioteca.filter(c=>c.grupo===grupo).map(c=><option key={c.id} value={c.id}>{c.titulo}</option>)}</select></label>
    <label className="sm:col-span-2">Indicación adicional (opcional)<textarea className="input" maxLength={600} value={indicacion} onChange={e=>setIndicacion(e.target.value)}/></label>
-   {caso&&<div className="rounded bg-ink-50 p-3 text-sm sm:col-span-2"><p>{caso.acciones?'Ejercicio complementario':'Pantalla de SICOM en modo práctica'} · {caso.pasos?.length} pasos</p><ol className="list-decimal pl-5">{caso.pasos?.map(([p],i)=><li key={i}>{p}</li>)}</ol></div>}
+   {caso&&<div className="rounded bg-ink-50 p-3 text-sm sm:col-span-2"><p>{caso.acciones?'Ejercicio complementario':'Pantalla de SICOMEP en modo práctica'} · {caso.pasos?.length} pasos</p><ol className="list-decimal pl-5">{caso.pasos?.map(([p],i)=><li key={i}>{p}</li>)}</ol></div>}
    <button className="sicom-accion sicom-accion-principal" disabled={ocupado||!caso}>{editando===null?'Generar borrador':'Guardar correcciones'}</button>
    {editando!==null&&<button type="button" className="sicom-accion" onClick={()=>{setEditando(null);setTitulo('');setIndicacion('');setPlantilla('');}}>Cancelar edición</button>}
   </form>

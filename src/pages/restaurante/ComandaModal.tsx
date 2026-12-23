@@ -91,6 +91,9 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
   const cambiarEstado = useCambiarEstadoItem();
   const {data:clientesN3}=useClientes();const [clienteN3,setClienteN3]=useState('');
   const cerrar = useCerrarComanda();
+  const [solicitudCaja,setSolicitudCaja]=useState('');
+  useEffect(()=>setSolicitudCaja(''),[mesa?.id]);
+  const autorizacion=useQuery({queryKey:['rm-solicitud-caja',solicitudCaja],enabled:!!solicitudCaja,queryFn:async()=>(await apiClient.get('/restaurante/inteligente/cobros/'+solicitudCaja)).data,refetchInterval:2000});
   const [terminalN3,setTerminalN3]=useState(''),[cobroN3,setCobroN3]=useState('');
   const cancelar = useCancelarComanda();
   const cambiarMesa = useCambiarMesaComanda();
@@ -128,6 +131,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
 
   const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,clienteId:clienteN3?Number(clienteN3):null,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
   useEffect(()=>{if(vista==='cierre'&&calculo.data)setPagos([{metodoPago:'EFECTIVO',monto:String(Math.max(0,calculo.data.total-abonado))}]);},[vista,calculo.data,abonado]);
+  useEffect(()=>{if(autorizacion.data?.estado==='COMPLETADA'&&autorizacion.data.venta_id){void apiClient.get<Venta>('/ventas/'+autorizacion.data.venta_id).then(r=>{setVentaFinal(r.data);setSolicitudCaja('')}).catch(e=>setError(getApiErrorMessage(e)))}else if(autorizacion.data?.estado==='APROBADA'&&autorizacion.data.terminal_id){setSolicitudCaja('');void handleCerrarCuenta(true)}},[autorizacion.data?.estado,autorizacion.data?.venta_id]);
   if(!mesa)return null;
   const totalPagos=pagos.reduce((acc,p)=>acc+(Number(p.monto)||0),0);
   const montoDescuento=calculo.data?.descuento??0;
@@ -167,7 +171,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     }
   }
 
-  async function handleCerrarCuenta() {
+  async function handleCerrarCuenta(autorizado=false) {
     if(comanda && pendientes().some(p=>p.comandaId===comanda.id)){setError('Sincroniza o descarta las capturas pendientes antes de cobrar');return;}
     setError(null);
     if (!comanda) return;
@@ -181,6 +185,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
       return;
     }
     try {
+      if(cajaAbierta.requiere_autorizacion&&!autorizado){const id=crypto.randomUUID();const respuestaSolicitud=await apiClient.post(`/restaurante/inteligente/comandas/${comanda.id}/solicitar-cobro`,{clave:id,terminalId:terminalN3?Number(terminalN3):null,payload:{clienteId:clienteN3?Number(clienteN3):undefined,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,cajaSesionId:cajaAbierta.id,totalEsperado:calculo.data.total,pagos:pagos.filter(p=>Number(p.monto)>0).map(p=>({metodoPago:p.metodoPago,monto:Number(p.monto)})),propina:propina?Number(propina):undefined,propinaAceptada,motivoDescuento:motivoDescuento||undefined,tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):undefined}});setSolicitudCaja(respuestaSolicitud.data.id);return;}
       if(terminalN3){const clave=crypto.randomUUID();await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'COMANDA',objetoId:comanda.id,payload:{clienteId:clienteN3?Number(clienteN3):undefined,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,cajaSesionId:cajaAbierta.id,totalEsperado:calculo.data.total,pagos:pagos.filter(p=>Number(p.monto)>0).map(p=>({metodoPago:p.metodoPago,monto:Number(p.monto)})),propina:propina?Number(propina):undefined,propinaAceptada,motivoDescuento:motivoDescuento||undefined,tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):undefined}});setCobroN3(clave);return;}
       const ventaCerrada=await cerrar.mutateAsync({
         comandaId: comanda.id,
@@ -202,6 +207,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     }
   }
 
+  if(solicitudCaja)return <Modal isOpen={isOpen} onClose={onClose} title="Autorización de caja"><p>Solicitud enviada al responsable de la caja. La mesa permanece abierta hasta registrar la venta.</p><p>Estado: {autorizacion.data?.estado??'Consultando…'}</p>{autorizacion.data?.motivo&&<p>{autorizacion.data.motivo}</p>}{autorizacion.isError&&<p>{getApiErrorMessage(autorizacion.error)}</p>}{['RECHAZADA','CANCELADA'].includes(autorizacion.data?.estado)&&<button className="btn-secondary" onClick={()=>{setSolicitudCaja('');setError('La solicitud no se completó. Revisa caja, motivo e importes antes de solicitarla de nuevo.')}}>Corregir cobro</button>}{error&&<p>{error}</p>}</Modal>;
   if(ventaFinal)return <Modal isOpen={isOpen} onClose={onClose} title="Venta registrada"><div className="space-y-4"><p className="text-green-700">Cuenta cerrada · Factura {ventaFinal.numero}</p><button className="btn-primary" onClick={()=>{if(empresaImpresion.data)void abrirFactura(ventaFinal,empresaImpresion.data).catch(e=>setError(getApiErrorMessage(e)));}}>Ver y descargar factura</button><button className="btn-secondary ml-2" onClick={()=>setCompartir(true)}>Compartir factura</button>{error&&<p role="alert">{error}</p>}{compartir&&<CompartirFacturaModal venta={ventaFinal} onClose={()=>setCompartir(false)}/>}</div></Modal>;
   if(cobroN3)return <Modal isOpen={isOpen} onClose={onClose} title="Cobro de la mesa"><CobroPendienteN3 id={cobroN3} alVolver={()=>setCobroN3('')} alRegistrar={v=>{setCobroN3('');if(empresaImpresion.data)void imprimirTrasVenta(v,empresaImpresion.data);setVentaFinal(v);}}/></Modal>;
   async function handleCancelar() {
@@ -373,7 +379,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                 Volver
               </button><button className="rounded border px-3" onClick={async()=>{try{await apiClient.post(`/restaurante/comandas/${comanda.id}/solicitar-cuenta`);setError('Cuenta solicitada: la mesa se marca pendiente de pago.')}catch(e){setError(getApiErrorMessage(e))}}}>Solicitar cuenta</button>
               <button
-                onClick={handleCerrarCuenta}
+                onClick={()=>void handleCerrarCuenta()}
                 disabled={cerrar.isPending}
                 className="flex items-center gap-2 rounded-lg bg-success-600 px-4 py-2 text-sm font-semibold text-white hover:bg-success-700 disabled:opacity-60"
               >

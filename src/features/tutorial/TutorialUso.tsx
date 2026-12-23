@@ -13,7 +13,7 @@ export function CatalogoTutorial(){
  const grupos=[...new Set(todas.map(c=>c.grupo))];
  const visibles=todas.filter(c=>(!grupo||c.grupo===grupo)&&coincide(c.grupo+' '+c.titulo,texto));
  return <section className="space-y-4">
-  <div className="rounded-xl bg-ink-800 p-5 text-white"><h2 className="text-xl font-bold">Biblioteca de soluciones SICOM</h2><p className="mt-1 text-sm">Encuentra una situación cotidiana y practícala con datos ficticios. Los ejercicios complementarios están identificados.</p><p className="mt-2 text-xs">{biblioteca.filter(c=>c.pasos).length} prácticas disponibles · {biblioteca.length} situaciones en el catálogo</p></div>
+  <div className="rounded-xl bg-ink-800 p-5 text-white"><h2 className="text-xl font-bold">Biblioteca de soluciones SICOMEP</h2><p className="mt-1 text-sm">Encuentra una situación cotidiana y practícala con datos ficticios. Los ejercicios complementarios están identificados.</p><p className="mt-2 text-xs">{biblioteca.filter(c=>c.pasos).length} prácticas disponibles · {biblioteca.length} situaciones en el catálogo</p></div>
   <div className="grid gap-2 sm:grid-cols-2">
    <input type="search" className="input" aria-label="Buscar problema" placeholder="Ej. Cantidad incorrecta o cierre de caja" value={texto} onChange={e=>setTexto(e.target.value)}/>
    <select className="input" aria-label="Filtrar por módulo" value={grupo} onChange={e=>setGrupo(e.target.value)}><option value="">Todos los módulos</option>{grupos.map(g=><option key={g}>{g}</option>)}</select>
