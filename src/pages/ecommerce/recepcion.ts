@@ -1,0 +1,4 @@
+export type AvisoPedido={id:number;numero:string;estado:string;total:number;version:number};
+export function siguientePedido(pedidos:AvisoPedido[],pospuesto:(id:number)=>number,ahora=Date.now()){return pedidos.find(p=>p.estado==='PENDIENTE_REVISION'&&pospuesto(p.id)<=ahora)}
+/** Conserva frames completos aunque la red corte una línea o un CRLF entre fragmentos. */
+export function lectorEventos(recibir:(evento:string)=>void){let pendiente='';return (fragmento:string)=>{pendiente=(pendiente+fragmento).replace(/\r\n/g,'\n');let i;while((i=pendiente.indexOf('\n\n'))>=0){const frame=pendiente.slice(0,i);pendiente=pendiente.slice(i+2);const evento=frame.split('\n').find(l=>l.startsWith('event:'))?.slice(6).trim();if(evento)recibir(evento)}if(pendiente.length>65536)throw new Error('Evento demasiado grande')}}

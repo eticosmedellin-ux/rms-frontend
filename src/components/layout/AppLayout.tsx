@@ -1,3 +1,4 @@
+import {PedidosWebGlobal} from '@/pages/ecommerce/PedidosWebGlobal';
 import {useContrasteInicio} from '@/features/apariencia/contrasteInicio';
 import {ConteoTareas} from '@/features/inventario/ConteoTareas';
 import {TutorialGlobal} from '@/features/tutorial/TutorialUso';
@@ -100,7 +101,7 @@ function Espacio({modulos}:{modulos:{path:string;element:ReactNode}[]}){
     </UNSAFE_LocationContext.Provider>
    </main>)}
   </div>
-  <AsistenteAyuda/><TutorialGlobal/>
+  <AsistenteAyuda/><TutorialGlobal/><PedidosWebGlobal/>
  </div>;
 }
 export function pastilla(activa:boolean){
