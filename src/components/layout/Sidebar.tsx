@@ -45,6 +45,7 @@ const NAV_GROUPS_DEF: { titulo: string | null; items: NavItem[] }[] = [
       { to: '/pos', label: 'Punto de venta', icon: Store },
       { to: '/documentos', label: 'Documentos', icon: FileStack },
       { to: '/marketing', label: 'Marketing', icon: Megaphone },
+      { to: '/ecommerce', label: 'E-commerce', icon: ShoppingCart },
       { to: '/descuentos', label: 'Descuentos e impuestos', icon: Tag },
     ],
   },

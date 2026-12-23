@@ -1,3 +1,4 @@
+import {PedidosWebPOS} from '@/pages/ecommerce/PedidosWebPOS';
 import {usePestanas} from '@/hooks/usePestanas';
 import TrasladosBanco from '@/features/sicom/TrasladosBanco';
 import { useSearchParams } from 'react-router-dom';
@@ -37,6 +38,7 @@ export default function PosPage() {
 
       <div className="mt-5">
         <CajaBar />
+        <PedidosWebPOS/>
       </div>
 
       <div className="flex gap-1 border-b border-ink-100">
