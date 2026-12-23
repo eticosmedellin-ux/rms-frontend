@@ -1,3 +1,4 @@
+import {MenuInteligenteConfig,QrMesa} from '@/features/restaurante/inteligente/MenuConfig';
 import {PlatosConfiguracion} from '@/features/restaurante/PlatosConfiguracion';
 import {CajaBar} from '@/pages/pos/CajaBar';
 import {useAuthStore} from '@/stores/authStore';
@@ -257,27 +258,8 @@ function RestauranteContenido() {
 
 /** QR por mesa — enlaza al menú digital público (imágenes/PDF que el administrador sube
  *  desde "Menú digital"), NO al sistema interno — así el cliente lo ve sin iniciar sesión. */
-function QrMesaModal({ mesa, onClose }: { mesa: Mesa | null; onClose: () => void }) {
-  if (!mesa) return null;
-  const contenido = `${window.location.origin}/menu?sucursal=${mesa.sucursalId}`;
-  const urlQr = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(contenido)}`;
+function QrMesaModal({mesa,onClose}:{mesa:Mesa|null;onClose:()=>void}){const q=useQuery({queryKey:['rm-qrs',mesa?.sucursalId],enabled:!!mesa,queryFn:async()=>(await apiClient.get('/restaurante/inteligente/qrs',{params:{sucursalId:mesa!.sucursalId}})).data});return <Modal isOpen={!!mesa} onClose={onClose} title="QR exclusivo de la mesa"><p className="mb-3">Habilita y configura el menú por mesa antes de compartirlo.</p>{q.isError&&<p>{getApiErrorMessage(q.error)}</p>}{q.data?.filter((m:any)=>m.id===mesa?.id).map((m:any)=><QrMesa key={m.id} mesa={m}/>)}</Modal>}
 
-  return (
-    <Modal isOpen={mesa !== null} onClose={onClose} title={`Código QR — Mesa ${mesa.numero}`} size="sm">
-      <div className="flex flex-col items-center gap-3 py-2">
-        <img src={urlQr} alt={`QR de la mesa ${mesa.numero}`} className="rounded-lg border border-ink-100" />
-        <p className="text-center text-xs text-ink-400">
-          Imprime y pega este código en la mesa {mesa.numero}. Abre tu menú digital — súbelo desde la pestaña
-          "Menú digital" si todavía no lo has hecho.
-        </p>
-      </div>
-    </Modal>
-  );
-}
-
-/** Pantalla de Cocina/Bar (Kitchen Display) — todos los ítems pendientes/en preparación
- *  de TODAS las mesas abiertas, en una sola lista para el equipo de cocina, sin tener
- *  que abrir mesa por mesa. */
 function PantallaCocina() {
   const { data: comandas, isLoading } = useComandasActivas();
   const cambiarEstadoItem = useCambiarEstadoItem();
@@ -309,7 +291,7 @@ function PantallaCocina() {
                 </span>
               </div>
               <p className="mt-2 font-display text-base font-semibold text-ink-800">
-                {item.cantidad}× {item.comboNombre ?? item.productoNombre}
+                {item.pedidoId&&<small className="mr-2 text-emerald-700">Pedido {item.pedidoId}</small>}{item.cantidad}× {item.comboNombre ?? item.productoNombre}
               </p>
               {item.notas && <p className="text-xs text-ink-400">{item.notas}</p>}
               {SIGUIENTE_ESTADO_ITEM[item.estado] && (
@@ -813,5 +795,5 @@ function HistorialComandas() {
   );
 }
 
-export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='platos'&&tabs('operacion')&&<PlatosConfiguracion/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
+export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['inteligente','Menú por mesa · QR'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id==='inteligente'?'menu':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='inteligente'&&tabs('menu')&&<MenuInteligenteConfig/>}{tab==='platos'&&tabs('operacion')&&<PlatosConfiguracion/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
 export function ReporteRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE');return p.reportes&&tabs('analitica')?<AnaliticaTab/>:null;}

@@ -44,7 +44,7 @@ export function useAbrirComanda() {
 }
 
 export function useComandasActivas() {
-  return useQuery({ queryKey: ['comandas-activas'], queryFn: restauranteApi.listarComandasActivas, refetchInterval: 15000 });
+  return useQuery({ queryKey: ['comandas-activas'], queryFn: restauranteApi.listarComandasActivas, refetchInterval: 3000 });
 }
 
 export function useComandasHistorial() {
@@ -56,7 +56,7 @@ export function useComanda(id: number | null) {
     queryKey: ['comanda', id],
     queryFn: () => restauranteApi.obtenerComanda(id as number),
     enabled: id !== null,
-    refetchInterval: 10000,
+    refetchInterval: 3000,
   });
 }
 

@@ -1,3 +1,5 @@
+import {JornadaFlujo} from '@/features/restaurante/inteligente/JornadaFlujo';
+import {PedidosRestauranteGlobal} from '@/features/restaurante/inteligente/PedidosGlobal';
 import {PedidosWebGlobal} from '@/pages/ecommerce/PedidosWebGlobal';
 import {useContrasteInicio} from '@/features/apariencia/contrasteInicio';
 import {ConteoTareas} from '@/features/inventario/ConteoTareas';
@@ -101,7 +103,7 @@ function Espacio({modulos}:{modulos:{path:string;element:ReactNode}[]}){
     </UNSAFE_LocationContext.Provider>
    </main>)}
   </div>
-  <AsistenteAyuda/><TutorialGlobal/><PedidosWebGlobal/>
+  <AsistenteAyuda/><TutorialGlobal/><PedidosWebGlobal/><PedidosRestauranteGlobal/><JornadaFlujo/>
  </div>;
 }
 export function pastilla(activa:boolean){

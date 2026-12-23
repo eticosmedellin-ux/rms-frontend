@@ -81,7 +81,7 @@ export default function AppCocinaPage() {
                   </span>
                 </div>
                 <p className="mt-3 font-display text-xl font-bold">
-                  {item.cantidad}× {item.comboNombre ?? item.productoNombre}
+                  {item.pedidoId&&<small className="mr-2 text-emerald-700">Pedido {item.pedidoId}</small>}{item.cantidad}× {item.comboNombre ?? item.productoNombre}
                 </p>
                 {item.motivoCancelacion && <p className="mt-1 text-sm text-red-300">Cancelación: {item.motivoCancelacion}</p>}
                 {item.creadoEn && <p className="text-xs text-ink-300">Recibido: {new Date(item.creadoEn).toLocaleTimeString('es-CO')}</p>}

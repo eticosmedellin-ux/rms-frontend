@@ -327,16 +327,18 @@ function MovimientosCajaModal({
   );
 }
 
-function AbrirCajaModal({
+export function AbrirCajaModal({
   isOpen,
   onClose,
   sucursalId,
   cajaFisicaId,
+  obligatorio=false,
 }: {
   isOpen: boolean;
   onClose: () => void;
   sucursalId: number | null;
   cajaFisicaId?: number;
+  obligatorio?:boolean;
 }) {
   const abrir = useAbrirCaja();
   const [montoApertura, setMontoApertura] = useState('0');
@@ -355,7 +357,7 @@ function AbrirCajaModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Abrir caja" size="sm">
+    <Modal isOpen={isOpen} onClose={()=>{if(!obligatorio)onClose()}} title="Abrir caja" size="sm">
       <div className="space-y-4">
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Monto de apertura (efectivo inicial)</span>
@@ -370,7 +372,7 @@ function AbrirCajaModal({
         {error && <div className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}
 
         <div className="flex justify-end gap-3 pt-2">
-          <button onClick={onClose} className="rounded-lg border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50">
+          <button disabled={obligatorio} onClick={onClose} className="rounded-lg border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50">
             Cancelar
           </button>
           <button
@@ -386,7 +388,7 @@ function AbrirCajaModal({
   );
 }
 
-function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose: () => void; cajaId: number }) {
+export function CerrarCajaModal({ isOpen, onClose, cajaId, obligatorio=false, alConfirmar }: { isOpen: boolean; onClose: () => void; cajaId: number; obligatorio?:boolean; alConfirmar?:()=>void }) {
   const cerrar = useCerrarCaja();
   const { data: resumen, isLoading: cargandoResumen } = useResumenCierre(isOpen ? cajaId : null);
   const [montoReal, setMontoReal] = useState('');
@@ -410,7 +412,7 @@ function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose
     }
     try {
       await cerrar.mutateAsync({ id: cajaId, montoCierreReal: Number(montoReal), observaciones: observaciones || undefined });
-      setCerrado(true);
+      setCerrado(true);alConfirmar?.();
       const empresa=useAuthStore.getState().empresaId;if(empresa&&configLocal(empresa).automatica)void abrirDocumentoN3('CIERRE',cajaId,empresa,true);
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cerrar la caja'));
@@ -418,6 +420,7 @@ function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose
   }
 
   function handleClose() {
+    if(obligatorio&&!cerrado)return;
     setMontoReal('');
     setObservaciones('');
     setCerrado(false);
@@ -430,7 +433,7 @@ function CerrarCajaModal({ isOpen, onClose, cajaId }: { isOpen: boolean; onClose
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Cierre de caja" size="md"><PreviewPago pagoId={cajaId} corte/>
+    <Modal isOpen={isOpen} onClose={handleClose} title={obligatorio?"Corte automático · declara el efectivo contado":"Cierre de caja"} size="md"><PreviewPago pagoId={cajaId} corte/>
       {cargandoResumen ? (
         <LoadingState />
       ) : !resumen ? null : cerrado ? (

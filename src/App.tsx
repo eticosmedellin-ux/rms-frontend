@@ -11,6 +11,7 @@ const LoginPage=lazy(()=>import('@/pages/LoginPage'));
 const RegistroEmpresaPage=lazy(()=>import('@/pages/RegistroEmpresaPage'));
 const OlvidePasswordPage=lazy(()=>import('@/pages/OlvidePasswordPage'));
 const RestablecerPasswordPage=lazy(()=>import('@/pages/RestablecerPasswordPage'));
+const MenuMesaPage=lazy(()=>import('@/pages/restaurante/MenuMesaPage'));
 const MenuPublicoPage=lazy(()=>import('@/pages/MenuPublicoPage'));
 const DashboardPage=lazy(()=>import('@/pages/DashboardPage'));
 const NotFoundPage=lazy(()=>import('@/pages/NotFoundPage'));
@@ -52,6 +53,7 @@ export default function App() {
       <Route path="/olvide-password" element={<OlvidePasswordPage />} />
       <Route path="/restablecer" element={<RestablecerPasswordPage />} />
       <Route path="/factura-digital/:token" element={<FacturaDigitalPage/>} />
+      <Route path="/mesa" element={<MenuMesaPage/>}/><Route path="/mesa/:codigo" element={<MenuMesaPage/>}/>
       <Route path="/menu" element={<MenuPublicoPage />} />
       <Route path="/tienda/:slug/*" element={<TiendaWebPage/>} />
 

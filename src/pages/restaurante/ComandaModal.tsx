@@ -1,3 +1,6 @@
+import {useQuery} from '@tanstack/react-query';
+import {PedidosComanda} from '@/features/restaurante/inteligente/PedidosGlobal';
+import {CajaBar} from '@/pages/pos/CajaBar';
 import {useQueryClient} from '@tanstack/react-query';
 import {CatalogoRestaurante} from '@/features/restaurante/CatalogoRestaurante';
 import {CompartirFacturaModal} from '@/pages/pos/CompartirFacturaModal';
@@ -75,7 +78,11 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
   useEffect(()=>{setNuevaComanda(null);setVentaFinal(null);setCompartir(false);},[mesa?.id,isOpen]);
   const abrir = useAbrirComanda();
   const { data: comanda, isLoading } = useComanda(nuevaComanda ?? mesa?.comandaActivaId ?? null);
-  const { data: cajaAbierta } = useCajaAbierta(mesa?.sucursalId ?? null);
+  const { data: cajaPropia } = useCajaAbierta(mesa?.sucursalId ?? null);
+  const [cajaElegida,setCajaElegida]=useState(''),[puntosCanjear,setPuntosCanjear]=useState('');
+  const cajasCobro=useQuery({queryKey:['rm-cajas-cobro',mesa?.sucursalId],enabled:isOpen&&!!mesa,queryFn:async()=>(await apiClient.get('/restaurante/inteligente/cajas',{params:{sucursalId:mesa!.sucursalId}})).data,refetchInterval:3000});
+  const cajaAbierta=cajaElegida?cajasCobro.data?.find((x:any)=>String(x.id)===cajaElegida):cajaPropia;
+  useEffect(()=>{setCajaElegida('');setPuntosCanjear('')},[mesa?.id,isOpen]);
   const { data: mesas } = useMesas();
   const { data: comandasActivas } = useComandasActivas();
   const { data: usuarios } = useUsuarios();
@@ -119,7 +126,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     }
   }, [isOpen, mesa?.id]);
 
-  const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,clienteId:clienteN3?Number(clienteN3):null,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
+  const calculo=useCalculoVenta({sucursalId:mesa?.sucursalId,clienteId:clienteN3?Number(clienteN3):null,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,detalles:agruparLineas((comanda?.items??[]).filter(i=>i.estado!=='CANCELADO').map(i=>({productoId:i.productoId,comboId:i.comboId,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))),tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):null},isOpen&&vista==='cierre','restaurante');
   useEffect(()=>{if(vista==='cierre'&&calculo.data)setPagos([{metodoPago:'EFECTIVO',monto:String(Math.max(0,calculo.data.total-abonado))}]);},[vista,calculo.data,abonado]);
   if(!mesa)return null;
   const totalPagos=pagos.reduce((acc,p)=>acc+(Number(p.monto)||0),0);
@@ -166,7 +173,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
     if (!comanda) return;
     if(!calculo.data||calculo.isFetching||calculo.isError){setError(getApiErrorMessage(calculo.error,'Espera el cálculo del cobro'));return;}
     if (!cajaAbierta) {
-      setError('No hay una caja abierta en esta sucursal — ábrela primero desde el POS');
+      setError('No hay una caja abierta en esta sucursal — ábrela desde esta pantalla o solicita una caja autorizada vigente');
       return;
     }
     if (Math.abs(diferenciaPago) > 0.005) {
@@ -174,11 +181,11 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
       return;
     }
     try {
-      if(terminalN3){const clave=crypto.randomUUID();await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'COMANDA',objetoId:comanda.id,payload:{clienteId:clienteN3?Number(clienteN3):undefined,cajaSesionId:cajaAbierta.id,totalEsperado:calculo.data.total,pagos:pagos.filter(p=>Number(p.monto)>0).map(p=>({metodoPago:p.metodoPago,monto:Number(p.monto)})),propina:propina?Number(propina):undefined,propinaAceptada,motivoDescuento:motivoDescuento||undefined,tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):undefined}});setCobroN3(clave);return;}
+      if(terminalN3){const clave=crypto.randomUUID();await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'COMANDA',objetoId:comanda.id,payload:{clienteId:clienteN3?Number(clienteN3):undefined,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,cajaSesionId:cajaAbierta.id,totalEsperado:calculo.data.total,pagos:pagos.filter(p=>Number(p.monto)>0).map(p=>({metodoPago:p.metodoPago,monto:Number(p.monto)})),propina:propina?Number(propina):undefined,propinaAceptada,motivoDescuento:motivoDescuento||undefined,tipoDescuentoFacturaId:tipoDescuentoFacturaId?Number(tipoDescuentoFacturaId):undefined}});setCobroN3(clave);return;}
       const ventaCerrada=await cerrar.mutateAsync({
         comandaId: comanda.id,
         data: {
-          clienteId:clienteN3?Number(clienteN3):undefined,
+          clienteId:clienteN3?Number(clienteN3):undefined,puntosCanjear:puntosCanjear?Number(puntosCanjear):0,
           cajaSesionId: cajaAbierta.id,
           totalEsperado:calculo.data.total,
           pagos: pagos.filter(p=>Number(p.monto)>0).map((p) => ({ metodoPago: p.metodoPago, monto: Number(p.monto) || 0 })),
@@ -238,9 +245,9 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Mesa ${mesa.numero}`} size="lg">
       <div className="space-y-4">
-        <PedidosCapturados/>
+        <PedidosCapturados/>{comanda&&<PedidosComanda id={comanda.id}/>}
         {comanda&&comanda.estado==='ABIERTA'&&<AbonosCuenta comanda={comanda} cajaId={cajaAbierta?.id??null}/>}
-        {mesa.estado === 'LIBRE' && !mesa.comandaActivaId ? (
+        {mesa.estado === 'LIBRE' && !mesa.comandaActivaId && !nuevaComanda ? (
           <div className="flex flex-col items-center gap-3 py-8">
             <p className="text-sm text-ink-500">Esta mesa está libre.</p>
             <button
@@ -349,9 +356,12 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
               <label className="mt-2 block text-sm"><input type="checkbox" checked={propinaAceptada} onChange={e=>setPropinaAceptada(e.target.checked)}/> El cliente aceptó voluntariamente esta propina en efectivo</label>
             </label>
 
+            <label className="block">Caja receptora del cobro<select className="input" value={cajaElegida} onChange={e=>setCajaElegida(e.target.value)}><option value="">Mi caja abierta</option>{cajasCobro.data?.map((x:any)=><option key={x.id} value={x.id}>Caja {x.nombre??x.id} · {x.responsable??''}</option>)}</select></label>
+            <label className="block">Puntos a canjear del cliente identificado<input className="input" min={0} type="number" value={puntosCanjear} onChange={e=>setPuntosCanjear(e.target.value)}/></label>
+            {!cajaAbierta&&<CajaBar/>}
             {!cajaAbierta && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                No hay una caja abierta en esta sucursal. Ábrela desde el POS antes de cerrar la cuenta.
+                No hay una caja abierta en esta sucursal. Abre una caja aquí o selecciona una caja autorizada para cobrar.
               </p>
             )}
             {error && <div className="rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</div>}
@@ -505,10 +515,12 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                     <p className="text-sm font-medium text-ink-800">
                       {item.cantidad}× {item.comboNombre ?? item.productoNombre}
                     </p>
+                    {item.pedidoId&&<p className="text-xs text-emerald-700">Pedido {item.pedidoId}</p>}
                     {item.notas && <p className="text-xs text-ink-400">{item.notas}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-ink-600">{formatoMoneda(item.precioUnitario * item.cantidad)}</span>
+                    {item.estado==='PENDIENTE'&&<button className="rounded border px-2 text-xs" onClick={async()=>{const cantidad=window.prompt('Cantidad nueva',String(item.cantidad));if(cantidad===null)return;const notas=window.prompt('Indicaciones de cocina',item.notas??'');if(notas===null)return;const motivo=window.prompt('Motivo de la corrección (mínimo 5 caracteres)');if(!motivo)return;try{await apiClient.post(`/restaurante/inteligente/comandas/${comanda.id}/items/${item.id}/modificar`,{cantidad:Number(cantidad),notas,motivo});await qc.invalidateQueries({queryKey:['comanda',comanda.id]})}catch(e){setError(getApiErrorMessage(e))}}}>Editar</button>}
                     {item.estado !== 'CANCELADO' && item.estado !== 'ENTREGADO' && (
                       <button
                         onClick={() =>
@@ -551,7 +563,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                   className="flex items-center gap-1.5 rounded-lg bg-success-600 px-4 py-2 text-sm font-semibold text-white hover:bg-success-700"
                 >
                   <Receipt size={15} />
-                  Cerrar cuenta
+                  Cobrar mesa
                 </button>
               </div>
             </div>

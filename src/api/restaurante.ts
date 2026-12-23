@@ -24,6 +24,7 @@ export interface MesaRequest {
 export type EstadoItemComanda = 'PENDIENTE' | 'PREPARANDO' | 'LISTO' | 'ENTREGADO' | 'CANCELADO';
 
 export interface ComandaItem {
+  pedidoId?:number|null;
   id: number;
   productoId: number | null;
   productoNombre: string | null;
@@ -58,6 +59,7 @@ export interface Comanda {
 }
 
 export interface CerrarComandaRequest {
+  puntosCanjear?:number;
   totalEsperado?:number;
   cajaSesionId: number;
   clienteId?: number;

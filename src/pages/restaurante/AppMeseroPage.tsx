@@ -1,3 +1,6 @@
+import {JornadaFlujo} from '@/features/restaurante/inteligente/JornadaFlujo';
+import {PedidosRestauranteGlobal} from '@/features/restaurante/inteligente/PedidosGlobal';
+import {CajaBar} from '@/pages/pos/CajaBar';
 import {useApariencia} from '@/features/apariencia/AparienciaProvider';
 import {fondo} from '@/features/apariencia/tema';
 import { useState } from 'react';
@@ -61,7 +64,7 @@ export default function AppMeseroPage() {
         </button>
       </header>
 
-      <div className="p-4 sm:p-6">
+      <PedidosRestauranteGlobal/><JornadaFlujo/><div className="p-4 sm:p-6"><CajaBar/>
         {isLoading ? (
           <LoadingState />
         ) : mesas && mesas.length > 0 ? (
