@@ -1,3 +1,4 @@
+import {CuponFacturaInteligenteCarrito} from '@/features/sicom/CuponFacturaInteligenteCarrito';
 import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
 import {useDemora,type Articulo} from '@/features/operaciones/Selectores';
 import type {Producto} from '@/types/inventario';
@@ -103,7 +104,7 @@ export function VenderTab() {
   const fidelidadSucursal=useQuery({queryKey:['fidelizacion-sucursal',authMarketing.empresaId,authMarketing.usuarioId,sucursalId],enabled:!!sucursalId,queryFn:async()=>(await apiClient.get<import('@/features/sicom/api').SicomConfig>('/ventas/fidelizacion-sucursal',{params:{sucursalId}})).data,retry:false,refetchInterval:15000});
   const sicom=fidelidadSucursal.data??sicomBase;
   const [codigoCupon,setCodigoCupon]=useState(''),[mensajeCupon,setMensajeCupon]=useState('');
-  async function aplicarCupon(){try{const r=await apiClient.get<{descuento_id:number;aplica_a:string;productos:number[]}>('/ventas/cupon-marketing',{params:{codigo:codigoCupon.trim(),sucursalId,clienteId:clienteId||undefined}});if(r.data.aplica_a==='FACTURA'){setModoDescuento('FACTURA');setTipoDescuentoFacturaId(r.data.descuento_id);}else{if(!carrito.some(l=>l.tipo==='PRODUCTO'&&r.data.productos.includes(l.itemId)))throw new Error('El carrito no contiene productos incluidos en este cupón.');setModoDescuento('LINEA');setCarrito(ls=>ls.map(l=>l.tipo==='PRODUCTO'&&r.data.productos.includes(l.itemId)?{...l,tipoDescuentoId:r.data.descuento_id}:l));}setPuntosCanje(0);setMensajeCupon('Cupón validado. El cálculo confirma sus condiciones y los mínimos de compra.');}catch(e){setMensajeCupon(e instanceof Error&&!('response' in e)?e.message:getApiErrorMessage(e));}}
+  async function aplicarCupon(){if(opcionesCarrito?.cuponFacturaInteligente!==true)return;try{const r=await apiClient.get<{descuento_id:number;aplica_a:string;productos:number[]}>('/ventas/cupon-marketing',{params:{codigo:codigoCupon.trim(),sucursalId,clienteId:clienteId||undefined}});if(r.data.aplica_a==='FACTURA'){setModoDescuento('FACTURA');setTipoDescuentoFacturaId(r.data.descuento_id);}else{if(!carrito.some(l=>l.tipo==='PRODUCTO'&&r.data.productos.includes(l.itemId)))throw new Error('El carrito no contiene productos incluidos en este cupón.');setModoDescuento('LINEA');setCarrito(ls=>ls.map(l=>l.tipo==='PRODUCTO'&&r.data.productos.includes(l.itemId)?{...l,tipoDescuentoId:r.data.descuento_id}:l));}setPuntosCanje(0);setMensajeCupon('Cupón validado. El cálculo confirma sus condiciones y los mínimos de compra.');}catch(e){setMensajeCupon(e instanceof Error&&!('response' in e)?e.message:getApiErrorMessage(e));}}
 
   const crearCliente=useCrearCliente();
   const [registroRapido,setRegistroRapido]=useState(false);
@@ -381,6 +382,7 @@ export function VenderTab() {
       return;
     }
 
+    if(terminalN3&&opcionesCarrito?.datafono!==true){setError('El datáfono ya no está habilitado. Actualiza el carrito y selecciona de nuevo el medio de pago antes de continuar.');return;}
     try {
       const payload = {
         sucursalId,
@@ -408,7 +410,7 @@ export function VenderTab() {
       const previa=JSON.parse(almacenVenta().getItem(claveLocal)||'null') as {firma:string;clave:string}|null;
       const clave=previa?.firma===firma?previa.clave:crypto.randomUUID();
       almacenVenta().setItem(claveLocal,JSON.stringify({firma,clave}));
-      if(terminalN3){await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'VENTA',payload:{...payload,claveOperacion:clave}});setCobroN3(clave);return;}
+      if(terminalN3&&opcionesCarrito?.datafono===true){await apiClient.post('/ventas/cobros-integrados',{clave,terminalId:Number(terminalN3),tipo:'VENTA',payload:{...payload,claveOperacion:clave}});setCobroN3(clave);return;}
       const venta = await registrarVenta.mutateAsync({...payload,claveOperacion:clave});
       almacenVenta().removeItem(claveLocal);
       setFormulaBase64(undefined);
@@ -684,7 +686,7 @@ export function VenderTab() {
 
           {calculo.data?.alertas?.map((a,i)=><p key={i} role="alert" className="text-sm text-amber-700">{a}</p>)}
           {calculo.isFetching&&<p role="status" className="text-sm">Calculando total…</p>}
-          <div className="mt-2 text-sm"><label>Cupón de Factura Inteligente<input className="input mt-1" value={codigoCupon} onChange={e=>setCodigoCupon(e.target.value)} placeholder="Código presentado por el cliente"/></label><button type="button" className="mt-2 rounded border p-2" disabled={!codigoCupon.trim()} onClick={()=>void aplicarCupon()}>Validar y aplicar cupón</button>{mensajeCupon&&<p role="status" className="mt-1 text-xs">{mensajeCupon}</p>}</div>
+          <CuponFacturaInteligenteCarrito habilitado={opcionesCarrito?.cuponFacturaInteligente} codigo={codigoCupon} mensaje={mensajeCupon} onCodigo={setCodigoCupon} onAplicar={()=>void aplicarCupon()}/>
           {calculo.isError&&<p role="alert" className="text-sm text-danger-600">{getApiErrorMessage(calculo.error,'No se pudo calcular la venta')}</p>}
           <div className="space-y-1 text-sm">
             <div className="flex items-center justify-between text-ink-500">

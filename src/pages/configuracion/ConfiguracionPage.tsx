@@ -42,7 +42,7 @@ export default function ConfiguracionPage() {
  const seccion=SECCIONES.find(([id])=>id===seccionSolicitada&&permiteTab(id))?.[0]??SECCIONES.find(([id])=>permiteTab(id))?.[0]??'tutorial';
  useEffect(()=>{const listo=()=>setEditada(false);const salir=(e:BeforeUnloadEvent)=>{if(editada){e.preventDefault();e.returnValue='';}};const marcar=()=>setEditada(true);window.addEventListener('sicom-config-editada',marcar);window.addEventListener('sicom-config-guardada',listo);window.addEventListener('beforeunload',salir);return()=>{window.removeEventListener('sicom-config-editada',marcar);window.removeEventListener('sicom-config-guardada',listo);window.removeEventListener('beforeunload',salir);};},[editada]);
  const visibles=SECCIONES.filter(([id,nombre])=>permiteTab(id)&&normalizar(nombre+' '+DETALLES[SECCIONES.find(s=>s[1]===nombre)?.[0]??'']).includes(normalizar(busqueda)));
- const contenido=()=>{switch(seccion){case 'empresa':return <MiEmpresaCard/>;case 'acceso':return <><CuentaFotos/><AccesoEmpresaConfig/><PerfilesAdministrados/></>;case 'pagos':return <><MetodosPagoCard/><DatafonosConfigN3/></>;case 'operaciones':return <ConfiguracionRestauranteN3/>;case 'dashboard':return <DashboardDiario/>;case 'redes':return <RedesYBancoCard/>;case 'sistema':return <SistemaCard/>;case 'ventas':return <><VentasGeneralCard/><PreciosConfig/></>;case 'inventario':return <InventarioGeneralCard/>;case 'impresion':return <><ImpresionCard/><ImpresionConfig/></>;case 'impuestos':return <><ImpuestosCard/><ConfiguracionSicom seccion="impuestos"/></>;case 'fidelizacion':return <ConfiguracionSicom seccion="fidelizacion"/>;case 'facturadores':return <ConfiguracionSicom seccion="facturadores"/>;case 'tutorial':return <CatalogoTutorial/>;}}
+ const contenido=()=>{switch(seccion){case 'empresa':return <MiEmpresaCard/>;case 'acceso':return <><CuentaFotos/><AccesoEmpresaConfig/><PerfilesAdministrados/></>;case 'pagos':return <MetodosPagoCard/>;case 'operaciones':return <ConfiguracionRestauranteN3/>;case 'dashboard':return <DashboardDiario/>;case 'redes':return <RedesYBancoCard/>;case 'sistema':return <SistemaCard/>;case 'ventas':return <><VentasGeneralCard/><PreciosConfig/></>;case 'inventario':return <InventarioGeneralCard/>;case 'impresion':return <><ImpresionCard/><ImpresionConfig/></>;case 'impuestos':return <><ImpuestosCard/><ConfiguracionSicom seccion="impuestos"/></>;case 'fidelizacion':return <ConfiguracionSicom seccion="fidelizacion"/>;case 'facturadores':return <ConfiguracionSicom seccion="facturadores"/>;case 'tutorial':return <CatalogoTutorial/>;}}
  return <div><h1 className="font-display text-2xl font-semibold text-ink-800">Configuración</h1><p className="mt-1 text-sm text-ink-400">Selecciona un tema para consultar y cambiar sus opciones.</p><div className="mt-6 grid gap-5 md:grid-cols-[240px_minmax(0,1fr)]"><aside className="rounded-xl border bg-white p-3 self-start md:sticky md:top-0"><label className="text-sm">Buscar opción<input className="input mt-2" value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Impuestos, acceso…"/></label><nav aria-label="Opciones de configuración" className="mt-3 flex flex-col gap-1">{GRUPOS.map(([grupo,ids])=><div key={grupo}>{visibles.some(([id])=>(ids as readonly string[]).includes(id))&&<p className="mb-1 mt-3 px-3 text-xs font-semibold text-ink-400">{grupo}</p>}{visibles.filter(([id])=>(ids as readonly string[]).includes(id)).map(([id,label])=><button key={id} aria-current={seccion===id?'page':undefined} onClick={()=>{if(seccion===id)return;if(editada&&!window.confirm('Hay cambios sin guardar. ¿Cambiar de sección y descartarlos?'))return;setEditada(false);setSeccion(id);}} className={`rounded-lg px-3 py-3 text-left text-sm ${seccion===id?'bg-ink-800 text-white':'hover:bg-ink-50 text-ink-700'}`}>{label}</button>)}</div>)}{!visibles.length&&<p className="p-2 text-sm">No hay opciones con ese nombre.</p>}</nav></aside><section key={seccion} className="min-w-0 space-y-5" onChange={()=>{if(seccion!=='tutorial')setEditada(true);}}><div><h2 className="font-display text-lg font-semibold">{SECCIONES.find(([id])=>id===seccion)?.[1]}</h2><p className="mt-1 text-sm text-ink-500">{DETALLES[seccion]}</p>{editada&&<p role="status" className="mt-2 text-xs text-amber-700">Cambios sin guardar. Usa el botón de guardar de esta sección.</p>}</div>{permiteTab(seccion)?contenido():<p>Tu rol no tiene secciones habilitadas.</p>}</section></div></div>;
 }
 
@@ -624,10 +624,10 @@ function SistemaCard() {
 }
 
 function VentasGeneralCard() {
-  type ConfiguracionVentas={permitirStockNegativo:boolean;confirmarAntesDeVenta:boolean;exigirSoporteTransferencia:boolean;reserva:boolean;formula:boolean;comprobantes:boolean};
+  type ConfiguracionVentas={permitirStockNegativo:boolean;confirmarAntesDeVenta:boolean;exigirSoporteTransferencia:boolean;reserva:boolean;formula:boolean;comprobantes:boolean;cuponFacturaInteligente:boolean;datafono:boolean};
   const empresaId=useAuthStore(s=>s.empresaId);const usuarioId=useAuthStore(s=>s.usuarioId);
   const qc=useQueryClient();
-  const [extras,setExtras]=useState({reserva:true,formula:true,comprobantes:true});
+  const [extras,setExtras]=useState({reserva:true,formula:true,comprobantes:true,cuponFacturaInteligente:false,datafono:false});
   const configuracion=useQuery({queryKey:['configuracion-ventas',empresaId,usuarioId],enabled:!!empresaId,refetchOnWindowFocus:false,retry:false,queryFn:async()=>(await apiClient.get<ConfiguracionVentas>('/opciones-carrito/configuracion-ventas')).data});
   const actualizar=useMutation({mutationFn:async()=>(await apiClient.put<ConfiguracionVentas>('/opciones-carrito/configuracion-ventas',{permitirStockNegativo,confirmarAntesDeVenta,exigirSoporteTransferencia,...extras})).data});
   const [permitirStockNegativo, setPermitirStockNegativo] = useState(false);
@@ -638,7 +638,7 @@ function VentasGeneralCard() {
 
   useEffect(() => {
     const c=configuracion.data;
-    if(c){setPermitirStockNegativo(c.permitirStockNegativo);setConfirmarAntesDeVenta(c.confirmarAntesDeVenta);setExigirSoporteTransferencia(c.exigirSoporteTransferencia);setExtras({reserva:c.reserva,formula:c.formula,comprobantes:c.comprobantes});}
+    if(c){setPermitirStockNegativo(c.permitirStockNegativo);setConfirmarAntesDeVenta(c.confirmarAntesDeVenta);setExigirSoporteTransferencia(c.exigirSoporteTransferencia);setExtras({reserva:c.reserva,formula:c.formula,comprobantes:c.comprobantes,cuponFacturaInteligente:c.cuponFacturaInteligente===true,datafono:c.datafono===true});}
   },[configuracion.data]);
 
   async function handleGuardar() {
@@ -649,7 +649,7 @@ function VentasGeneralCard() {
       const resultado=await actualizar.mutateAsync();
       if(useAuthStore.getState().empresaId!==empresaId||useAuthStore.getState().usuarioId!==usuarioId)return;
       qc.setQueryData(['configuracion-ventas',empresaId,usuarioId],resultado);
-      qc.setQueryData(['opciones-carrito',empresaId],{reserva:resultado.reserva,formula:resultado.formula,comprobantes:resultado.comprobantes});
+      qc.setQueryData(['opciones-carrito',empresaId],{reserva:resultado.reserva,formula:resultado.formula,comprobantes:resultado.comprobantes,cuponFacturaInteligente:resultado.cuponFacturaInteligente,datafono:resultado.datafono});
       const anterior=qc.getQueryData<Record<string,unknown>>(['empresa']);
       if(anterior?.id===empresaId)qc.setQueryData(['empresa'],{...anterior,permitirStockNegativo:resultado.permitirStockNegativo,confirmarAntesDeVenta:resultado.confirmarAntesDeVenta,exigirSoporteTransferencia:resultado.exigirSoporteTransferencia});
       await qc.invalidateQueries({queryKey:['opciones-carrito',empresaId]});
@@ -665,13 +665,10 @@ function VentasGeneralCard() {
   return (
     <div className="rounded-xl border border-ink-100 bg-white p-5 shadow-card">
       <h3 className="font-display text-base font-semibold text-ink-800">Ventas</h3>
-      <p className="mt-1 text-xs text-ink-400">
-        Los descuentos y los métodos de pago múltiples ya están siempre disponibles según el plan de la empresa —
-        se administran en Descuentos y en Plataforma, no aquí.
-      </p>
+      <p className="mt-1 text-xs text-ink-400">Activa únicamente las opciones que utilizará esta empresa en sus ventas. Los permisos y las condiciones de cada herramienta se conservan.</p>
 
       <div className="mt-4 space-y-3">
-        {([['reserva','Mostrar información de reserva del cliente'],['formula','Mostrar soporte de fórmula'],['comprobantes','Mostrar comprobantes adicionales']] as const).map(([k,n])=><label key={k} className="flex items-center gap-2"><input type="checkbox" checked={extras[k]} onChange={e=>setExtras({...extras,[k]:e.target.checked})}/>{n}</label>)}
+        {([['reserva','Mostrar información de reserva del cliente'],['formula','Mostrar soporte de fórmula'],['comprobantes','Mostrar comprobantes adicionales'],['cuponFacturaInteligente','Mostrar cupón de Factura Inteligente en el carrito'],['datafono','Aceptar ventas por datáfono']] as const).map(([k,n])=><label key={k} className="flex items-center gap-2"><input type="checkbox" checked={extras[k]} onChange={e=>setExtras({...extras,[k]:e.target.checked})}/>{n}</label>)}
         <p className="text-xs text-ink-400">Estos campos son independientes del soporte exigido al cobrar por transferencia o tarjeta.</p>
 
         <label className="flex items-start gap-2">
@@ -728,6 +725,8 @@ function VentasGeneralCard() {
         {actualizar.isPending && <Loader2 size={16} className="animate-spin" />}
         Guardar
       </button>
+      <p className="mt-3 text-xs text-ink-400">Cupones y datáfono están ocultos hasta guardar su activación. Desactivarlos conserva sus datos y la configuración del proveedor. Los pagos manuales con tarjeta o transferencia conservan sus soportes.</p>
+      {configuracion.data?.datafono===true&&<div className="mt-5"><DatafonosConfigN3/></div>}
     </div>
   );
 }
