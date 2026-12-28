@@ -420,11 +420,12 @@ export function CerrarCajaModal({ isOpen, onClose, cajaId, obligatorio=false, al
   }
 
   function handleClose() {
-    if(obligatorio&&!cerrado)return;
+    if(cerrar.isPending)return;
     setMontoReal('');
     setObservaciones('');
     setCerrado(false);
     setPidiendoConfirmacion(false);
+    setError(null);
     onClose();
   }
 
@@ -433,7 +434,7 @@ export function CerrarCajaModal({ isOpen, onClose, cajaId, obligatorio=false, al
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title={obligatorio?"Corte automático · declara el efectivo contado":"Cierre de caja"} size="md"><PreviewPago pagoId={cajaId} corte/>
+    <Modal isOpen={isOpen} onClose={handleClose} title={obligatorio?"Corte automático · declara el efectivo contado":"Cierre de caja"} size="md">{obligatorio&&!cerrado&&<p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Puedes cerrar este aviso y revisar el arqueo después. Seguirá pendiente y esta caja no podrá abrirse de nuevo hasta declarar el efectivo contado.</p>}<PreviewPago pagoId={cajaId} corte/>
       {cargandoResumen ? (
         <LoadingState />
       ) : !resumen ? null : cerrado ? (
