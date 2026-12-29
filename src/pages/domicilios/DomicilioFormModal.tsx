@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {useProductos} from '@/hooks/useInventario';
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, X, Package2, ImageOff } from 'lucide-react';
@@ -155,7 +156,7 @@ export function DomicilioFormModal({ isOpen, onClose }: { isOpen: boolean; onClo
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white">
                       {linea.item.imagen ? (
-                        <img src={linea.item.imagen} alt="" className="h-full w-full object-cover" />
+                        <FotoCatalogo src={linea.item.imagen} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-ink-300">
                           {linea.item.tipo === 'COMBO' ? <Package2 size={16} /> : <ImageOff size={16} />}

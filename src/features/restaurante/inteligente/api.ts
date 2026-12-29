@@ -1,5 +1,5 @@
 import axios from 'axios';export {apiClient} from '@/api/client';
-export const rest='/restaurante/inteligente';export const publico=axios.create({baseURL:(import.meta.env.VITE_API_BASE_URL??'/api').replace(/\/$/,'')+'/restaurante/menu/publico/mesa',timeout:45000,withCredentials:false});
+export const rest='/restaurante/inteligente';export const publico=axios.create({baseURL:(import.meta.env.VITE_API_BASE_URL??'/api').replace(/\/$/,'')+'/restaurante/menu/publico/mesa',params:{_fotos:2},timeout:45000,withCredentials:false});
 export const moneda=(n:unknown,c='COP')=>new Intl.NumberFormat('es-CO',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n??0));
 export interface Opcion{nombre:string;tipo:'NOTA'|'ADICIONAL';productoId?:number}
 export interface ArticuloConfig{descripcion?:string;tipo:'PRODUCTO'|'COMBO';id:number;secciones:string[];destacado:boolean;popular:boolean;opciones:Opcion[]}

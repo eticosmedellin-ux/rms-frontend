@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import { useEffect, useState } from 'react';
 import { Plus, Loader2, Pencil, Package2, X, Camera } from 'lucide-react';
 import { useCombos, useCrearCombo, useActualizarCombo, useDesactivarCombo, useReactivarCombo } from '@/hooks/useCombos';
@@ -50,7 +51,7 @@ export function CombosTab() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   {c.imagen ? (
-                    <img src={c.imagen} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                    <FotoCatalogo src={c.imagen} alt="" className="h-12 w-12 rounded-lg object-cover" />
                   ) : (
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-ink-50 text-ink-300">
                       <Package2 size={20} />
@@ -212,7 +213,7 @@ function ComboFormModal({ isOpen, onClose, editando }: { isOpen: boolean; onClos
 
         <div className="flex items-center gap-3">
           {imagen ? (
-            <img src={imagen} alt="" className="h-16 w-16 rounded-lg border border-ink-200 object-cover" />
+            <FotoCatalogo detalle src={imagen} alt="Foto del plato" className="h-16 w-16 rounded-lg border border-ink-200 object-contain" />
           ) : (
             <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-ink-200 text-ink-300">
               <Package2 size={22} />
@@ -231,7 +232,7 @@ function ComboFormModal({ isOpen, onClose, editando }: { isOpen: boolean; onClos
                 const archivo = e.target.files?.[0];
                 if (!archivo) return;
                 try {
-                  setImagen(await comprimirImagen(archivo, 500, 0.8));
+                  setImagen(await comprimirImagen(archivo, 1600, 0.9));
                 } catch {
                   setError('No se pudo procesar la foto');
                 }

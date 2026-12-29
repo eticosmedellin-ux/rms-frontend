@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {useQueries} from '@tanstack/react-query';
 import {stockPorSucursal} from '@/api/inventario';
 import {useSucursales} from '@/hooks/useSucursales';
@@ -116,7 +117,7 @@ export function ProductosTab() {
                 <tr key={p.id} className="hover:bg-ink-50/60">
                   <td className="px-4 py-2">
                     {p.imagen ? (
-                      <img src={p.imagen} alt={p.nombre} className="h-10 w-10 rounded-lg object-cover" />
+                      <FotoCatalogo src={p.imagen} alt={p.nombre} className="h-10 w-10 rounded-lg object-contain" />
                     ) : (
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink-50 text-ink-300">
                         <Camera size={16} />

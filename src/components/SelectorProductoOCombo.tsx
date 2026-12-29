@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import { useMemo, useState } from 'react';
 import { Search, Package2, ImageOff } from 'lucide-react';
 import { useProductos } from '@/hooks/useInventario';
@@ -57,7 +58,7 @@ export function SelectorProductoOCombo({ onSeleccionar }: { onSeleccionar: (item
           >
             <div className="aspect-square w-full overflow-hidden rounded-lg bg-ink-50">
               {item.imagen ? (
-                <img
+                <FotoCatalogo
                   src={item.imagen}
                   alt={item.nombre}
                   className="h-full w-full object-cover transition-transform group-hover:scale-105"

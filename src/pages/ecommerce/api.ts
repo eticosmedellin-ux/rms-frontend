@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {apiClient} from '@/api/client';
-export const tiendaApi=axios.create({baseURL:(import.meta.env.VITE_API_BASE_URL??'/api').replace(/\/$/,'')+'/ecommerce/publico',headers:{'Content-Type':'application/json'},timeout:45000,withCredentials:false});
+export const tiendaApi=axios.create({params:{_fotos:2},baseURL:(import.meta.env.VITE_API_BASE_URL??'/api').replace(/\/$/,'')+'/ecommerce/publico',headers:{'Content-Type':'application/json'},timeout:45000,withCredentials:false});
 export const ec='/ecommerce';
 export {apiClient};
 export const pesos=(n:unknown,moneda='COP')=>new Intl.NumberFormat('es-CO',{style:'currency',currency:moneda,maximumFractionDigits:2}).format(Number(n??0));

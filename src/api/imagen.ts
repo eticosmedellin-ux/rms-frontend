@@ -1,31 +1,22 @@
-/**
- * Redimensiona una imagen (típicamente una foto de celular, que puede pesar varios MB)
- * a un ancho máximo razonable para un catálogo de productos, y la comprime a JPEG.
- * Devuelve un data URL base64 listo para guardar/mostrar.
- */
-export function comprimirImagen(file: File, anchoMaximo = 640, calidad = 0.75): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const lector = new FileReader();
-    lector.onerror = () => reject(new Error('No se pudo leer el archivo'));
-    lector.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('No se pudo procesar la imagen'));
-      img.onload = () => {
-        const escala = Math.min(1, anchoMaximo / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width * escala;
-        canvas.height = img.height * escala;
-
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('No se pudo procesar la imagen'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', calidad));
-      };
-      img.src = lector.result as string;
-    };
-    lector.readAsDataURL(file);
-  });
+/** Foto de catálogo legible: conserva proporción, limita dimensiones y controla el peso. */
+export function comprimirImagen(file:File,anchoMaximo=1600,calidad=.9):Promise<string>{
+ return new Promise((resolve,reject)=>{
+  if(!file.type.startsWith('image/')||file.size>25*1024*1024){reject(new Error('Selecciona una imagen de hasta 25 MB'));return;}
+  const lector=new FileReader();lector.onerror=()=>reject(new Error('No se pudo leer el archivo'));
+  lector.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('No se pudo procesar la imagen'));img.onload=()=>{
+   try{
+    if(!img.width||!img.height)throw new Error('Imagen vacía');
+    let lado=Math.min(anchoMaximo,1600);let calidadActual=Math.min(.95,Math.max(.8,calidad));
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo procesar la imagen');
+    let resultado='';
+    for(let intento=0;intento<7;intento++){
+     const escala=Math.min(1,lado/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*escala));canvas.height=Math.max(1,Math.round(img.height*escala));
+     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);resultado=canvas.toDataURL('image/jpeg',calidadActual);
+     if(resultado.length<=2_600_000){resolve(resultado);return;}
+     if(calidadActual>.82)calidadActual=.82;else lado=Math.round(lado*.85);
+    }
+    throw new Error('La imagen sigue siendo demasiado pesada; selecciona otra foto');
+   }catch(e){reject(e);}
+  };img.src=String(lector.result)};lector.readAsDataURL(file);
+ });
 }

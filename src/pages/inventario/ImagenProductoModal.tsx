@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Camera, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -29,6 +30,7 @@ export function ImagenProductoModal({
     if (!file) return;
 
     setProcesando(true);
+    setPreview(null);
     try {
       const dataUrl = await comprimirImagen(file);
       setPreview(dataUrl);
@@ -61,10 +63,10 @@ export function ImagenProductoModal({
       <div className="space-y-4">
         <div className="flex justify-center">
           {preview || producto.imagen ? (
-            <img
+            <FotoCatalogo detalle
               src={preview ?? producto.imagen ?? undefined}
               alt={producto.nombre}
-              className="h-48 w-48 rounded-xl border border-ink-100 object-cover"
+              className="max-h-[60vh] w-full rounded-xl border border-ink-100 object-contain"
             />
           ) : (
             <div className="flex h-48 w-48 items-center justify-center rounded-xl border border-dashed border-ink-200 bg-ink-50 text-ink-300">
@@ -99,7 +101,7 @@ export function ImagenProductoModal({
           </button>
           <button
             onClick={handleGuardar}
-            disabled={!preview || actualizar.isPending}
+            disabled={!preview || procesando || actualizar.isPending}
             className="flex items-center gap-2 rounded-lg bg-ink-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700 disabled:opacity-60"
           >
             {actualizar.isPending && <Loader2 size={16} className="animate-spin" />}

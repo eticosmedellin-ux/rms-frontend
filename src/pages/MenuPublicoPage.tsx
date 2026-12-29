@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {useQuery} from '@tanstack/react-query';
 import {apiClient} from '@/api/client';
 import { useSearchParams } from 'react-router-dom';
@@ -17,7 +18,7 @@ export default function MenuPublicoPage() {
         <h1 className="text-center font-display text-2xl font-bold text-ink-800">Menú</h1>
 
         {platos.isError&&<p role="alert" className="mt-4 text-center">No se pudo consultar la disponibilidad. Consulta con tu mesero.</p>}
-        {!!platos.data?.length&&<div className="mt-6 grid gap-4 sm:grid-cols-2">{platos.data.map(p=><article key={`${p.tipo}-${p.id}`} className={`rounded-xl border bg-white p-4 ${p.disponible?'':'opacity-60'}`}>{p.imagen&&<img className="mb-3 h-40 w-full rounded-lg object-cover" src={p.imagen} alt={p.nombre}/>}<h2 className="font-semibold">{p.nombre}</h2><p>{Number(p.precio).toLocaleString('es-CO',{style:'currency',currency:'COP'})}</p><p className="text-sm">{p.disponible?'Disponible':'Agotado'}</p></article>)}</div>}
+        {!!platos.data?.length&&<div className="mt-6 grid gap-4 sm:grid-cols-2">{platos.data.map(p=><article key={`${p.tipo}-${p.id}`} className={`rounded-xl border bg-white p-4 ${p.disponible?'':'opacity-60'}`}>{p.imagen&&<FotoCatalogo className="mb-3 h-40 w-full rounded-lg object-cover" src={p.imagen} alt={p.nombre}/>}<h2 className="font-semibold">{p.nombre}</h2><p>{Number(p.precio).toLocaleString('es-CO',{style:'currency',currency:'COP'})}</p><p className="text-sm">{p.disponible?'Disponible':'Agotado'}</p></article>)}</div>}
         {!sucursalId ? (
           <p className="mt-8 text-center text-sm text-ink-400">Enlace de menú inválido — falta indicar el negocio.</p>
         ) : isLoading ? (

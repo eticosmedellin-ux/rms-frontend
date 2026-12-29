@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {useQuery} from '@tanstack/react-query';
 import {PedidosComanda} from '@/features/restaurante/inteligente/PedidosGlobal';
 import {CajaBar} from '@/pages/pos/CajaBar';
@@ -475,7 +476,7 @@ export function ComandaModal({ isOpen, onClose, mesa }: { isOpen: boolean; onClo
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white">
                     {itemElegido.imagen ? (
-                      <img src={itemElegido.imagen} alt="" className="h-full w-full object-cover" />
+                      <FotoCatalogo src={itemElegido.imagen} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-ink-300">
                         {itemElegido.tipo === 'COMBO' ? <Package2 size={18} /> : <ImageOff size={18} />}

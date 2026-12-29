@@ -6,6 +6,7 @@ import type { LoginResponse } from '@/types/auth';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
+  params: {_fotos: 2},
   headers: { 'Content-Type': 'application/json' },
   ...(enPractica ? {adapter: async () => {throw new Error('Conexión deshabilitada en la práctica');}} : {}),
 });

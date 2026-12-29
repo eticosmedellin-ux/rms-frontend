@@ -1,3 +1,4 @@
+import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {CuponFacturaInteligenteCarrito} from '@/features/sicom/CuponFacturaInteligenteCarrito';
 import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
 import {useDemora,type Articulo} from '@/features/operaciones/Selectores';
@@ -498,7 +499,7 @@ export function VenderTab() {
               >
                 <div className="aspect-square w-full overflow-hidden rounded-lg bg-ink-50">
                   {item.imagen ? (
-                    <img
+                    <FotoCatalogo
                       src={item.imagen}
                       alt={item.nombre}
                       className="h-full w-full object-cover transition-transform group-hover:scale-105"
