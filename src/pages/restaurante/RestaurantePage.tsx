@@ -1,3 +1,4 @@
+import {AvisosConfig} from '@/features/restaurante/inteligente/AvisosConfig';
 import {CocinaConfig} from '@/features/restaurante/inteligente/CocinaConfig';
 import {CocinaInteligente} from '@/features/restaurante/inteligente/CocinaInteligente';
 import {MenuInteligenteConfig,QrMesa} from '@/features/restaurante/inteligente/MenuConfig';
@@ -62,7 +63,7 @@ function formatoMoneda(v: number) {
   return v.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 }
 
-export default function RestaurantePage(){const p=usePermisosOperacion('RESTAURANTE');return p.consultar?<RestauranteContenido/>:<p>Tu administrador debe habilitar la consulta de restaurante y su alcance en tu rol.</p>;}
+export default function RestaurantePage(){const p=usePermisosOperacion('RESTAURANTE');return p.consultar?<><button className="btn-secondary mb-3" onClick={()=>window.dispatchEvent(new Event('sicomep:restaurante:pendientes'))}>Consultar pedidos y llamadas</button><RestauranteContenido/></>:<p>Tu administrador debe habilitar la consulta de restaurante y su alcance en tu rol.</p>;}
 function RestauranteContenido() {
  const permisos=usePermisosOperacion('RESTAURANTE');
   const { data: mesas, isLoading } = useMesas();
@@ -797,5 +798,5 @@ function HistorialComandas() {
   );
 }
 
-export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['inteligente','Menú por mesa · QR'],['cocinaNueva','Tiempos y notificaciones por voz'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id==='inteligente'?'menu':id==='cocinaNueva'?'menu':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='inteligente'&&tabs('menu')&&<MenuInteligenteConfig/>}{tab==='cocinaNueva'&&tabs('menu')&&<CocinaConfig/>}{tab==='platos'&&tabs('operacion')&&<PlatosConfiguracion/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
+export function ConfiguracionRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE'),[tab,setTab]=useState('operacion');if(!p.consultar)return null;return <section className="space-y-4"><h3 className="font-semibold">Restaurante</h3><div className="flex flex-wrap gap-2">{[['operacion','Operaciones y liquidaciones'],['menu','Menú digital'],['inteligente','Menú por mesa · QR'],['avisos','Avisos'],['cocinaNueva','Tiempos y notificaciones por voz'],['platos','Disponibilidad de platos']].filter(([id])=>tabs(id==='platos'?'operacion':id==='inteligente'?'menu':id==='cocinaNueva'||id==='avisos'?'menu':id)).map(([id,n])=><button className="rounded border p-2" key={id} onClick={()=>setTab(id)}>{n}</button>)}</div>{tab==='operacion'&&tabs('operacion')&&<OperacionRestaurante/>}{tab==='menu'&&tabs('menu')&&<MenuDigitalTab/>}{tab==='inteligente'&&tabs('menu')&&<MenuInteligenteConfig/>}{tab==='avisos'&&tabs('menu')&&<AvisosConfig/>}{tab==='cocinaNueva'&&tabs('menu')&&<CocinaConfig/>}{tab==='platos'&&tabs('operacion')&&<PlatosConfiguracion/>}{p.administrar&&p.empresa&&<CatalogoOperacion/>}</section>}
 export function ReporteRestauranteN3(){const p=usePermisosOperacion('RESTAURANTE'),tabs=usePestanas('RESTAURANTE');return p.reportes&&tabs('analitica')?<AnaliticaTab/>:null;}

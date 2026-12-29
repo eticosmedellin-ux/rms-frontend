@@ -1,7 +1,9 @@
+import {useAvisosRestaurante} from './AvisosConfig';
 import {useEffect,useRef,useState} from 'react';
 import {apiClient,rest} from './api';
 import {getApiErrorMessage} from '@/api/errors';
-export function VozAutomatica({sede,estacion}:{sede:number;estacion:string}) {
+export function VozAutomatica(props:{sede:number;estacion:string}){const avisos=useAvisosRestaurante();return avisos.data?.voz?<ReproductorVozAutomatica {...props}/>:<p className="text-xs">{avisos.isError?'No se pudo consultar la configuración de avisos':avisos.data?'Avisos de voz desactivados para este restaurante':'Consultando avisos…'}</p>;}
+function ReproductorVozAutomatica({sede,estacion}:{sede:number;estacion:string}) {
  const [msg,setMsg]=useState('Preparando avisos de cocina');
  const dispositivo=useRef(crypto.randomUUID());
  useEffect(()=>{
