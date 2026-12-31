@@ -69,6 +69,7 @@ const NAV_GROUPS_DEF: { titulo: string | null; items: NavItem[] }[] = [
       { to: '/contabilidad', label: 'Contabilidad', icon: Calculator },
       { to: '/mis-clientes-contables', label: 'Mis clientes contables', icon: Briefcase },
       { to: '/nomina', label: 'Nómina', icon: Users2 },
+      { to: '/turnos-laborales', label: 'Turnos laborales', icon: CalendarClock },
     ],
   },
   {
@@ -95,6 +96,7 @@ export function useModulosInicio(){
       if(item.to==='/pos'&&tipo.data?.tipo==='RESTAURANTE'&&puedeVerRuta(permisos,'/restaurante')&&incluidaEnPlan(miPlan?.rutasHabilitadas,'/restaurante'))return false;
       if (item.to === "/aplicaciones") return esAdministradorTotal && !esSuperadmin;
       if (item.to === "/mis-clientes-contables") return useAuthStore.getState().accesoClientesContables === true;
+      if (item.to === "/turnos-laborales") return !!miPlan && miPlan.estadoLicencia==="ACTIVA" && !!useAuthStore.getState().empresaId;
       if (esSuperadmin) return true;
       if (!miPlan) return false;
       // "Servicios" son dos módulos independientes (Citas y Órdenes de trabajo/Casos) —

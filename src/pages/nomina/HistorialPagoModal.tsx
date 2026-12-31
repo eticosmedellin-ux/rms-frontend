@@ -1,3 +1,4 @@
+import {AsistenciaNomina} from "@/features/turnos/AsistenciaNomina";
 import { useState, type ChangeEvent } from 'react';
 import { Loader2, Camera, FileCheck } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -71,6 +72,7 @@ export function HistorialPagoModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Pagos de ${trabajador.nombre} ${trabajador.apellido ?? ''}`} size="md">
+      <AsistenciaNomina key={trabajador.id} id={trabajador.id}/>
       <div className="space-y-4 px-6 py-5">
         {!mostrarForm ? (
           <button

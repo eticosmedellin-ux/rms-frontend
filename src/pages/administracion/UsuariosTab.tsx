@@ -1,3 +1,4 @@
+import {EditorHorario,type Dia} from "@/features/turnos/TurnosLaborales";
 import {GestionUsuarios} from '@/features/sicom/GestionUsuarios';
 import { useEffect, useState } from 'react';
 import { Plus, Loader2, Copy, Pencil } from 'lucide-react';
@@ -137,6 +138,7 @@ function UsuarioFormModal({
   const [rolIds, setRolIds] = useState<number[]>([]);
   const [sucursalIds, setSucursalIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [horarioLaboral,setHorarioLaboral]=useState<Dia[]>([]);
   const [passwordGenerada, setPasswordGenerada] = useState<string | null>(null);
 
   useEffect(() => {
@@ -155,7 +157,7 @@ function UsuarioFormModal({
       setRolIds([]);
       setSucursalIds([]);
     }
-    setError(null);
+    setError(null);setHorarioLaboral([]);
   }, [usuarioEditando, isOpen]);
 
   function toggleRol(id: number) {
@@ -185,7 +187,7 @@ function UsuarioFormModal({
         });
         handleClose();
       } else {
-        const usuario = await crear.mutateAsync({ nombre, apellido: apellido || undefined, username, email, rolIds, sucursalIds });
+        const usuario = await crear.mutateAsync({ nombre, apellido: apellido || undefined, username, email, rolIds, sucursalIds, horarioLaboral });
         if (usuario.passwordTemporal) {
           setPasswordGenerada(usuario.passwordTemporal);
         } else {
@@ -300,6 +302,7 @@ function UsuarioFormModal({
           </div>
         </div>
 
+        {!usuarioEditando && <section className="rounded-lg border p-3"><h3 className="mb-2 font-semibold">Horario laboral (opcional)</h3><EditorHorario value={horarioLaboral} onChange={setHorarioLaboral}/></section>}
         {!usuarioEditando && (
           <p className="text-xs text-ink-400">
             Se generará una contraseña temporal automáticamente — la verás una sola vez al confirmar.

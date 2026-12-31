@@ -23,6 +23,7 @@ export interface UsuarioRequest {
   telefono?: string;
   rolIds: number[];
   sucursalIds?: number[];
+  horarioLaboral?: import("@/features/turnos/TurnosLaborales").Dia[];
 }
 
 export interface UsuarioEditRequest {
