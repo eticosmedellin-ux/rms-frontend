@@ -10,6 +10,7 @@ import { FacturaFormModal } from '@/pages/compras/FacturaFormModal';
 import { RecepcionFormModal } from '@/pages/compras/RecepcionFormModal';
 import type { OrdenCompra, EstadoOrdenCompra } from '@/types/compras';
 
+import {AprobacionesOrdenes} from "./AprobacionesOrdenes";
 const ESTADO_STYLES: Record<EstadoOrdenCompra, string> = {
   BORRADOR: 'bg-ink-100 text-ink-600',
   ENVIADA: 'bg-amber-100 text-amber-700',
@@ -47,6 +48,7 @@ export function OrdenesCompraTab() {
         </button>
       </div>
 
+      <AprobacionesOrdenes ordenes={todas??[]}/>
       <input type="search" aria-label="Buscar orden" placeholder="Buscar por orden, factura o proveedor" className="input mb-3" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/>
       {isLoading ? (
         <LoadingState />
@@ -71,12 +73,12 @@ export function OrdenesCompraTab() {
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ESTADO_STYLES[o.estado]}`}>
                       {o.estado.replaceAll('_', ' ')}
-                    </span>
+                    </span>{o.aprobacion&&o.aprobacion!=='ANTERIOR'&&<span className="ml-2 block text-xs text-ink-500">Aprobación: {o.aprobacion}</span>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       <button className="rounded border px-2 text-xs" onClick={()=>setHistorialId(o.id)}>Historial</button>
-                      {o.estado === 'BORRADOR' && (
+                      {o.estado === 'BORRADOR' && (!o.aprobacion||['APROBADA','ANTERIOR'].includes(o.aprobacion)) && (
                         <button
                           onClick={() => enviar.mutate(o.id)}
                           title="Enviar orden"

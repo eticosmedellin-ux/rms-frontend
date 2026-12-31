@@ -39,6 +39,7 @@ export interface DetalleOrdenCompraResponse {
 }
 
 export interface OrdenCompra {
+  aprobacion?: "PENDIENTE"|"APLAZADA"|"APROBADA"|"RECHAZADA"|"ANTERIOR";
   facturas?:string;
   id: number;
   numero: string;

@@ -1,6 +1,7 @@
 import {CajaAutorizaciones} from '@/features/restaurante/inteligente/CajaAutorizaciones';
 import {JornadaFlujo} from '@/features/restaurante/inteligente/JornadaFlujo';
 import {PedidosRestauranteGlobal} from '@/features/restaurante/inteligente/PedidosGlobal';
+import {AprobacionesOrdenes} from '@/pages/compras/AprobacionesOrdenes';
 import {PedidosWebGlobal} from '@/pages/ecommerce/PedidosWebGlobal';
 import {useContrasteInicio} from '@/features/apariencia/contrasteInicio';
 import {ConteoTareas} from '@/features/inventario/ConteoTareas';
@@ -104,7 +105,7 @@ function Espacio({modulos}:{modulos:{path:string;element:ReactNode}[]}){
     </UNSAFE_LocationContext.Provider>
    </main>)}
   </div>
-  <AsistenteAyuda/><TutorialGlobal/><PedidosWebGlobal/><PedidosRestauranteGlobal/><JornadaFlujo/><CajaAutorizaciones/>
+  <AsistenteAyuda/><TutorialGlobal/><PedidosWebGlobal/><AprobacionesOrdenes soloAviso/><PedidosRestauranteGlobal/><JornadaFlujo/><CajaAutorizaciones/>
  </div>;
 }
 export function pastilla(activa:boolean){

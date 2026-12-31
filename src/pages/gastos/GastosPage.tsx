@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {CentrosCosto} from './CentrosCosto';
 import { Plus } from 'lucide-react';
 import { useGastos, useCategoriasGasto, useCrearCategoriaGasto, useRegistrarGasto } from '@/hooks/useGestion';
 import { useSucursales } from '@/hooks/useSucursales';
@@ -29,6 +30,7 @@ export default function GastosPage() {
         </button>
       </div>
 
+      <CentrosCosto/>
       {isLoading ? (
         <LoadingState />
       ) : gastos && gastos.length > 0 ? (

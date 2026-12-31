@@ -9,7 +9,7 @@ import type { Producto } from '@/types/inventario';
 import { getApiErrorMessage } from '@/api/errors';
 import { Loader2 } from 'lucide-react';
 
-const UNIDADES = ['UND', 'KG', 'LT', 'CAJA', 'PAQUETE'];
+const UNIDADES = ['UND', 'G', 'ML', 'KG', 'LT', 'CAJA', 'PAQUETE'];
 
 interface ProductoFormModalProps {
   isOpen: boolean;
@@ -158,7 +158,7 @@ export function ProductoFormModal({ isOpen, onClose, productoEditando, onCreado,
           {!esServicio && (
             <Field label="Unidad de medida" error={errors.unidadMedida?.message}>
               <select className="input" {...register('unidadMedida')} defaultValue="UND">
-                {UNIDADES.map((u) => (
+                {Array.from(new Set([...UNIDADES,...(productoEditando?.unidadMedida?[productoEditando.unidadMedida]:[])])).map((u) => (
                   <option key={u} value={u}>
                     {u}
                   </option>
