@@ -20,7 +20,10 @@ export default function ChatInterno(){
  const enviar=useMutation({mutationFn:async()=>apiClient.post('/comunicacion/chats/'+chat,{texto:texto.trim()}),onSuccess:()=>{setTexto('');setError('');qc.invalidateQueries({queryKey:['chat4-msg',...identidad,chat]});lista.refetch()},onError:e=>setError(getApiErrorMessage(e))});
  const ultimo=mensajes.data?.at(-1)?.id;
  useEffect(()=>{fin.current?.scrollIntoView({block:'nearest'});},[ultimo,chat,abierto]);
- if(!permitido)return null;
+ if(!permitido){
+  if(!a.esAdministradorTotal||a.esSuperadmin||!a.empresaId)return null;
+  return <><button className="relative shrink-0 rounded-lg border border-amber-200 bg-white p-2 text-emerald-700" onClick={()=>setAbierto(true)} title="Chat interno · permiso pendiente" aria-label="Chat interno"><MessageCircle size={20}/><span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-amber-500"/></button><Modal isOpen={abierto} onClose={()=>setAbierto(false)} title="Chat interno · SICOMEP"><div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">El administrador debe tener habilitado el permiso <strong>Chat interno entre personas de la empresa (NUCLEO_CHAT_USAR)</strong>. Para conversar con superadministración se requiere además NUCLEO_CHAT_SOPORTE. No se enviarán mensajes hasta autorizar el acceso.</div></Modal></>;
+ }
  const actual=lista.data?.find(c=>c.id===chat);
  const unidos=Array.from(new Map([...anteriores,...(mensajes.data??[])].map(m=>[m.id,m])).values()).sort((x,y)=>x.id-y.id);
  async function mas(){if(!chat||!unidos.length)return;try{const r=await apiClient.get<Mensaje[]>('/comunicacion/chats/'+chat,{params:{antes:unidos[0].id}});setAnteriores(p=>[...r.data,...p]);}catch(e){setError(getApiErrorMessage(e))}}

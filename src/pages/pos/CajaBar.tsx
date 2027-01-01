@@ -1,3 +1,4 @@
+import GestionCajas from '@/features/entrega4/GestionCajas';
 import {abrirDocumentoN3} from '@/features/operaciones/OperacionN3';
 import {configLocal} from '@/lib/impresionLocal';
 import {apiClient} from '@/api/client';
@@ -8,7 +9,7 @@ import {useAuthStore} from '@/stores/authStore';
 import {useSicom} from '@/features/sicom/api';
 import {PreviewPago} from '@/components/ui/PreviewPago';
 import { useState, useEffect } from 'react';
-import { Lock, Unlock, List, Plus, Loader2, AlertTriangle, Download } from 'lucide-react';
+import { Lock, Unlock, List, Plus, Loader2, AlertTriangle, Download, History } from 'lucide-react';
 import { useSucursales } from '@/hooks/useSucursales';
 import { usePosStore } from '@/stores/posStore';
 import { useCajaAbierta, useAbrirCaja, useCerrarCaja, useMovimientosCaja, useRegistrarMovimientoCaja, useResumenCierre } from '@/hooks/usePos';
@@ -24,6 +25,8 @@ export function CajaBar() {
   const { sucursalId, setSucursalId, cajaFisicaId, setCajaFisicaId } = usePosStore();
   const usuarioId = useAuthStore(s => s.usuarioId);
   const administra = useAuthStore(s => s.esSuperadmin || s.esAdministradorTotal);
+  const gestionVisible=useAuthStore(s=>!!s.empresaId&&s.esAdministradorTotal&&!s.esSuperadmin);
+  const [modalGestion,setModalGestion]=useState(false);
   const qc = useQueryClient();
   const fisicas = useQuery({queryKey:['cajas-fisicas',sucursalId,usuarioId],
     queryFn:()=>listarCajasFisicas(sucursalId!),enabled:sucursalId !== null});
@@ -91,7 +94,7 @@ export function CajaBar() {
         </div>
       )}
 
-      <div className="mb-5 flex items-center justify-between rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-card">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-card">
       <div className="flex items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
           <span className="font-medium text-ink-700">Sucursal:</span>
@@ -128,7 +131,8 @@ export function CajaBar() {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {gestionVisible&&<button type="button" className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800" onClick={()=>setModalGestion(true)}><History size={17}/> Gestión de cajas</button>}
         {administra && cajaFisicaId && <button className="rounded-lg border px-3 py-2 text-sm" onClick={()=>{guardarLimites.reset();setModalLimites(true);}}>Límites de caja</button>}
         {administra && sucursalId && <button className="rounded-lg border px-3 py-2 text-sm" onClick={()=>{crearFisica.reset();setModalFisica(true);}}>Nueva caja</button>}
         {caja && !cfg?.facturador && (
@@ -159,6 +163,7 @@ export function CajaBar() {
       </div>
       </div>
 
+      {gestionVisible&&<Modal isOpen={modalGestion} onClose={()=>setModalGestion(false)} title="Gestión de cajas · historial y descuadres" size="xl"><GestionCajas/></Modal>}
       <Modal isOpen={modalLimites} onClose={()=>setModalLimites(false)} title="Límites de descuadre" size="sm">
         {limites.isLoading ? <LoadingState /> : limites.isError ? <p role="alert">{getApiErrorMessage(limites.error,'No se pudieron consultar los límites')}</p> :
           <form className="space-y-3" onSubmit={e=>{e.preventDefault();guardarLimites.mutate();}}>

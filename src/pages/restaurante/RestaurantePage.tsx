@@ -82,7 +82,10 @@ function RestauranteContenido() {
   const [mesaQr, setMesaQr] = useState<Mesa | null>(null);
   const [vistaSolicitada, setVista] = useState<'mesas' | 'cocina' | 'reservas' | 'menu' | 'analitica' | 'historial' | 'operacion'>('mesas');
   const tabPermiso=usePestanas('RESTAURANTE');
-  const vista=["mesas", "cocina", "reservas", "historial"].find(t=>t===vistaSolicitada&&tabPermiso(t))??["mesas", "cocina", "reservas", "historial"].find(tabPermiso)??'';
+  const menuVisible=!!a.empresaId&&!a.esSuperadmin&&a.esAdministradorTotal;
+  const vistas=["mesas","cocina","reservas","historial",...(menuVisible?["menu"]:[])];
+  const permiteVista=(t:string)=>t==="menu"?menuVisible:tabPermiso(t);
+  const vista=vistas.find(t=>t===vistaSolicitada&&permiteVista(t))??vistas.find(permiteVista)??'';
 
   function manejarClicMesa(m: Mesa) {
     // Una mesa en Limpieza no tiene comanda que gestionar — clic rápido la libera.
@@ -178,6 +181,10 @@ function RestauranteContenido() {
           <HistoryIcon size={14} />
           Historial
         </button>)}
+        {menuVisible&&<button type="button" onClick={()=>setVista('menu')}
+          className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-semibold ${vista==='menu'?'border-indigo-700 text-indigo-800':'border-transparent text-indigo-700 hover:bg-indigo-50'}`}>
+          <QrCode size={16}/> Menú e importación IA
+        </button>}
       </div>
 
       {vista==='operacion'&&<OperacionRestaurante/>}
@@ -249,7 +256,7 @@ function RestauranteContenido() {
 
       {vista === 'cocina' && <><CocinaInteligente/><details className="mt-4"><summary>Vista clásica de cocina</summary><PantallaCocina /></details></>}
       {vista === 'reservas' && <ReservasTab />}
-      {vista === 'menu' && <MenuDigitalTab />}
+      {vista === 'menu' && <MenuGestionRestaurante />}
       {vista === 'analitica' && <AnaliticaTab />}
       {vista === 'historial' && <HistorialComandas />}
 
@@ -531,6 +538,20 @@ function leerArchivoComoBase64(file: File): Promise<string> {
     lector.onload = () => resolve(lector.result as string);
     lector.readAsDataURL(file);
   });
+}
+
+function MenuGestionRestaurante(){
+ const a=useAuthStore(),tabs=usePestanas('RESTAURANTE');
+ const [vista,setVista]=useState<'inteligente'|'archivos'>('inteligente');
+ const esAdmin=!!a.empresaId&&a.esAdministradorTotal&&!a.esSuperadmin;
+ const puede=esAdmin&&tabs('menu')&&a.permisos.includes('RESTAURANTE_CONFIGURAR')&&a.permisos.includes('RESTAURANTE_CONSULTAR');
+ if(!puede)return <section className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-5">
+   <h3 className="font-semibold">Menú digital e importación mediante IA</h3>
+   <p className="mt-2 text-sm">El administrador necesita tener autorizados en la empresa y en su rol los permisos Consultar restaurante, Configurar restaurante y Menú digital (RESTAURANTE_CONSULTAR, RESTAURANTE_CONFIGURAR, RESTAURANTE_TAB_MENU). Para el análisis mediante IA también se requiere RESTAURANTE_MENU_IMPORTAR_IA.</p>
+ </section>;
+ return <section className="mt-5 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Menú del restaurante</h2><p className="text-sm text-slate-500">Configura la carta publicada por sucursal, sus QR y la importación de artículos.</p></div>
+ <div className="flex flex-wrap gap-2"><button type="button" className={`rounded-lg border px-3 py-2 text-sm font-semibold ${vista==='inteligente'?'bg-ink-800 text-white':'bg-white'}`} onClick={()=>setVista('inteligente')}><Sparkles size={16} className="mr-1 inline"/> Menú inteligente / Importar con IA</button><button type="button" className={`rounded-lg border px-3 py-2 text-sm font-semibold ${vista==='archivos'?'bg-ink-800 text-white':'bg-white'}`} onClick={()=>setVista('archivos')}>Carta PDF o imagen</button></div></div>
+ {vista==='inteligente'?<MenuInteligenteConfig/>:<MenuDigitalTab/>}</section>;
 }
 
 function MenuDigitalTab() {
