@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Ban, Truck } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { useDomicilio, useCambiarEstadoDomicilio, useConfirmarEntregaDomicilio, useCancelarDomicilio } from '@/hooks/useDomicilios';
-import { useUsuarios } from '@/hooks/useNucleo';
+import {useRepartidores} from '@/api/repartosEntrega3';
 import { useCajaAbierta } from '@/hooks/usePos';
 import { getApiErrorMessage } from '@/api/errors';
 import { LoadingState } from '@/components/ui/States';
@@ -46,7 +46,7 @@ export function DomicilioDetalleModal({
   domicilioId: number | null;
 }) {
   const { data: domicilio, isLoading } = useDomicilio(domicilioId);
-  const { data: usuarios } = useUsuarios();
+  const {data:usuarios}=useRepartidores(domicilio?.sucursalId,isOpen);
   const { data: cajaAbierta } = useCajaAbierta(domicilio?.sucursalId ?? null);
   const cambiarEstado = useCambiarEstadoDomicilio();
   const confirmarEntrega = useConfirmarEntregaDomicilio();
@@ -151,6 +151,7 @@ export function DomicilioDetalleModal({
             <select
               className="input"
               value={domicilio.repartidorId ?? ''}
+              disabled={['ENTREGADO','CANCELADO'].includes(domicilio.estado)||!usuarios?.length}
               onChange={(e) =>
                 cambiarEstado.mutate({
                   id: domicilio.id,
@@ -162,7 +163,7 @@ export function DomicilioDetalleModal({
               <option value="">Sin asignar</option>
               {usuarios?.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.nombre} {u.apellido ?? ''}
+                  {u.nombre}
                 </option>
               ))}
             </select>

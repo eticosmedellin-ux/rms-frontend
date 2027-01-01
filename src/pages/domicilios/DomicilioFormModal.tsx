@@ -6,7 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useCrearDomicilio } from '@/hooks/useDomicilios';
 import { useSucursales } from '@/hooks/useSucursales';
 import { useClientes } from '@/hooks/usePos';
-import { useUsuarios } from '@/hooks/useNucleo';
+import {useRepartidores} from '@/api/repartosEntrega3';
 import { SelectorProductoOCombo, type ItemSeleccionable } from '@/components/SelectorProductoOCombo';
 import { getApiErrorMessage } from '@/api/errors';
 
@@ -28,12 +28,12 @@ interface LineaItem {
 export function DomicilioFormModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { data: sucursales } = useSucursales();
   const { data: clientes } = useClientes();
-  const { data: usuarios } = useUsuarios();
   const crear = useCrearDomicilio();
   const {data:productos}=useProductos();
   const [costoEnvio,setCostoEnvio]=useState('0'),[productoEnvioId,setProductoEnvioId]=useState(''),[plataforma,setPlataforma]=useState(''),[comisionPlataforma,setComisionPlataforma]=useState('0');
 
   const [sucursalId, setSucursalId] = useState('');
+  const {data:usuarios}=useRepartidores(Number(sucursalId),isOpen);
   const [clienteId, setClienteId] = useState('');
   const [canal, setCanal] = useState('TELEFONO');
   const [direccionEntrega, setDireccionEntrega] = useState('');
@@ -96,7 +96,7 @@ export function DomicilioFormModal({ isOpen, onClose }: { isOpen: boolean; onClo
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-ink-600">Sucursal</span>
-            <select className="input" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
+            <select className="input" value={sucursalId} onChange={(e) => {setSucursalId(e.target.value);setRepartidorId('');}}>
               {sucursales?.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nombre}
@@ -139,7 +139,7 @@ export function DomicilioFormModal({ isOpen, onClose }: { isOpen: boolean; onClo
               <option value="">Sin asignar</option>
               {usuarios?.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.nombre} {u.apellido ?? ''}
+                  {u.nombre}
                 </option>
               ))}
             </select>

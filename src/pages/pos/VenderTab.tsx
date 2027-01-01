@@ -1,3 +1,4 @@
+import {useRepartidores,type EntregaDomicilio} from '@/api/repartosEntrega3';
 import {FotoCatalogo} from '@/components/catalogo/FotoCatalogo';
 import {CuponFacturaInteligenteCarrito} from '@/features/sicom/CuponFacturaInteligenteCarrito';
 import {SelectorTerminalN3,CobroPendienteN3} from '@/features/operaciones/DatafonosN3';
@@ -66,6 +67,7 @@ interface VentaEnProceso {
   modoDescuento: ModoDescuento;
   tipoDescuentoFacturaId: number | null;
   facturarVenta: boolean;
+  domicilio?:EntregaDomicilio|null;
 }
 
 function claveVentaEnProceso(sucursalId: number) {
@@ -148,6 +150,10 @@ export function VenderTab() {
   const [modoDescuento, setModoDescuento] = useState<ModoDescuento>('NINGUNO');
   const [tipoDescuentoFacturaId, setTipoDescuentoFacturaId] = useState<number | null>(null);
   const [facturarVenta, setFacturarVenta] = useState(true);
+  const permisoDomicilio=authMarketing.permisos.includes('DOMICILIOS_ASIGNAR')||authMarketing.esSuperadmin;
+  const [domicilio,setDomicilio]=useState<EntregaDomicilio|null>(null);
+  const {data:repartidores,isError:errorRepartidores}=useRepartidores(sucursalId,permisoDomicilio&&!!domicilio);
+  useEffect(()=>{setDomicilio(null)},[sucursalId]);
   const dianContexto=useQuery({queryKey:['dian-contexto',authMarketing.empresaId],queryFn:async()=>(await apiClient.get<{activa:boolean;ambiente:string;obligatoria:boolean}>('/ventas/facturacion-contexto')).data,retry:false,refetchInterval:15000});
   const [recuperada, setRecuperada] = useState(false);
   const restauradoRef = useRef(false);
@@ -168,6 +174,7 @@ export function VenderTab() {
           setModoDescuento(datos.modoDescuento ?? 'NINGUNO');
           setTipoDescuentoFacturaId(datos.tipoDescuentoFacturaId ?? null);
           setFacturarVenta(datos.facturarVenta ?? true);
+          setDomicilio(datos.domicilio??null);
           setRecuperada(true);
         }
       }
@@ -183,15 +190,16 @@ export function VenderTab() {
       if (carrito.length === 0) {
         almacenVenta().removeItem(claveVentaEnProceso(sucursalId));
       } else {
-        const datos: VentaEnProceso = { carrito, pagos, clienteId, modoDescuento, tipoDescuentoFacturaId, facturarVenta };
+        const datos: VentaEnProceso = { carrito, pagos, clienteId, modoDescuento, tipoDescuentoFacturaId, facturarVenta, domicilio };
         almacenVenta().setItem(claveVentaEnProceso(sucursalId), JSON.stringify(datos));
       }
     } catch {
       // si el navegador bloquea localStorage, simplemente no persiste — no rompe la venta actual
     }
-  }, [sucursalId, carrito, pagos, clienteId, modoDescuento, tipoDescuentoFacturaId, facturarVenta]);
+  }, [sucursalId, carrito, pagos, clienteId, modoDescuento, tipoDescuentoFacturaId, facturarVenta, domicilio]);
 
   function cancelarVenta() {
+    setDomicilio(null);
     setCarrito([]);
     setPagos([{ metodoPago: 'EFECTIVO', monto: '' }]);
     setClienteId('');
@@ -359,6 +367,7 @@ export function VenderTab() {
     setError(null);
     setVentaExitosa(null);
     if (!caja || caja.cierrePendiente || carrito.length === 0 || !sucursalId || registrarVenta.isPending) return;
+    if(domicilio&&(!permisoDomicilio||!repartidores?.some(r=>r.id===domicilio.repartidorId)||!domicilio.nombre.trim()||!domicilio.direccion.trim()||!domicilio.telefono.trim())){setError('Completa los datos y selecciona un domiciliario activo de esta sucursal');return;}
     if (!permitido(sicom,'VENDER')) {setError('El administrador no ha habilitado la venta');return;}
     if(!calculo.data||calculo.isFetching||calculo.isError){setError('Espera a que termine el cálculo de la venta');return;}
     if(total<=0){setError('La venta debe tener un total positivo');return;}
@@ -399,6 +408,7 @@ export function VenderTab() {
         pagos: pagos.map((p) => ({ metodoPago: p.metodoPago, monto: Number(p.monto) || 0 })),
         tipoDescuentoFacturaId: modoDescuento === 'FACTURA' ? tipoDescuentoFacturaId : undefined,
         facturar: facturarVenta,
+        domicilio: domicilio??undefined,
         totalEsperado:total,
         comprobantesAdicionales:opcionesCarrito?.comprobantes===false?undefined:comprobantesAdicionales,
         formulaBase64:opcionesCarrito?.formula===false?undefined:formulaBase64,
@@ -420,6 +430,7 @@ export function VenderTab() {
       const mensajeCambio = venta.cambio > 0 ? ` — vuelto: $${venta.cambio.toLocaleString('es-CO')}` : '';
       setVentaExitosa(`Venta ${venta.numero} registrada por $${venta.total.toLocaleString('es-CO')}${mensajeCambio}`);
       setUltimaVenta(venta);
+      setDomicilio(null);
       if(empresa)void imprimirTrasVenta(venta,empresa);
       setCarrito([]);
       setClienteId('');
@@ -434,7 +445,7 @@ export function VenderTab() {
     }
   }
 
-  if(cobroN3)return <CobroPendienteN3 id={cobroN3} alVolver={()=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion')}} alRegistrar={venta=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion');setCarrito([]);setUltimaVenta(venta);setVentaExitosa(`Pago confirmado y venta ${venta.numero} registrada`);if(empresa)void imprimirTrasVenta(venta,empresa);}}/>;
+  if(cobroN3)return <CobroPendienteN3 id={cobroN3} alVolver={()=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion')}} alRegistrar={venta=>{setCobroN3(null);if(sucursalId)almacenVenta().removeItem(claveVentaEnProceso(sucursalId)+'-operacion');setCarrito([]);setDomicilio(null);setUltimaVenta(venta);setVentaExitosa(`Pago confirmado y venta ${venta.numero} registrada`);if(empresa)void imprimirTrasVenta(venta,empresa);}}/>;
   if (!sucursalId) {
     return <EmptyState title="Selecciona una sucursal arriba para empezar" />;
   }
@@ -789,6 +800,7 @@ export function VenderTab() {
             {sicom?.fidelizacion_activa&&clienteId&&<div className="border rounded p-3 text-xs"><p>Puntos disponibles: {clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0}</p><p>Esta compra suma {Math.floor(total/Number(sicom.pesos_por_punto))+Number(sicom.puntos_por_compra)} puntos.</p>{Number(sicom.valor_punto)>0&&modoDescuento==='NINGUNO'&&<label className="block mt-2">Puntos a canjear (mínimo {sicom.minimo_canje})<input className="input" type="number" min={0} max={clientes?.find(c=>String(c.id)===clienteId)?.puntosFidelizacion??0} step={1} value={puntosCanje} onChange={e=>setPuntosCanje(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label>}{valorCanje>0&&<p>Descuento por puntos: ${valorCanje.toLocaleString('es-CO')}</p>}</div>}
           </div>
 
+          {!permisoDomicilio&&domicilio&&<button className="text-sm text-red-700" onClick={()=>setDomicilio(null)}>Quitar domicilio: el permiso ya no está habilitado</button>}{permisoDomicilio&&<div className="rounded-lg border border-slate-200 p-3 my-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!domicilio} onChange={e=>setDomicilio(e.target.checked?{repartidorId:0,nombre:clientes?.find(c=>String(c.id)===clienteId)?.nombre??'',direccion:'',telefono:'',notas:''}:null)}/>Pedido a domicilio</label>{domicilio&&<div className="mt-2 space-y-2"><select className="input" value={domicilio.repartidorId||''} onChange={e=>setDomicilio({...domicilio,repartidorId:Number(e.target.value)})}><option value="">Selecciona domiciliario</option>{repartidores?.map(r=><option key={r.id} value={r.id}>{r.nombre}</option>)}</select>{errorRepartidores&&<p className="text-xs text-red-600">No se pudieron consultar domiciliarios. Revisa permisos y conexión.</p>}{repartidores?.length===0&&<p className="text-xs text-amber-700">Crea un domiciliario en el módulo Domicilios para esta sucursal.</p>}{([['nombre','Nombre del destinatario',150],['direccion','Dirección de entrega',300],['telefono','Teléfono de contacto',40],['notas','Indicaciones (opcional)',500]] as const).map(([k,l,max])=><input key={k} className="input" placeholder={l} aria-label={l} maxLength={max} value={domicilio[k]??''} onChange={e=>setDomicilio({...domicilio,[k]:e.target.value})}/>)}<p className="text-xs text-slate-500">Al registrar la venta se envía el pedido al aplicativo del domiciliario, sin duplicar el cobro.</p></div>}</div>}
           <label className="flex items-center gap-2 pt-1">
             <input
               type="checkbox"

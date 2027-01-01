@@ -1,3 +1,4 @@
+import {GestionRepartos} from './RepartosEntrega3';
 import { useState } from 'react';
 import { Plus, MapPin, Phone } from 'lucide-react';
 import { useDomicilios } from '@/hooks/useDomicilios';
@@ -50,6 +51,7 @@ export default function DomiciliosPage() {
         </button>
       </div>
 
+      <GestionRepartos/>
       <label className="mt-4 flex items-center gap-2 text-sm text-ink-600">
         <input type="checkbox" checked={soloActivos} onChange={(e) => setSoloActivos(e.target.checked)} />
         Solo activos

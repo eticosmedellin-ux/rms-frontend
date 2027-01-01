@@ -37,6 +37,7 @@ const NominaPage=lazy(()=>import('@/pages/nomina/NominaPage'));
 const RestaurantePage=lazy(()=>import('@/pages/restaurante/RestaurantePage'));
 const ServiciosPage=lazy(()=>import('@/pages/servicios/ServiciosPage'));
 const PrestamosPage=lazy(()=>import('@/pages/prestamos/PrestamosPage'));
+const AppDomiciliario=lazy(()=>import('@/pages/domicilios/RepartosEntrega3'));
 const DomiciliosPage=lazy(()=>import('@/pages/domicilios/DomiciliosPage'));
 const AppMeseroPage=lazy(()=>import('@/pages/restaurante/AppMeseroPage'));
 const AppCocinaPage=lazy(()=>import('@/pages/restaurante/AppCocinaPage'));
@@ -65,6 +66,7 @@ export default function App() {
         {/* Apps simplificadas de pantalla completa — protegidas por sesión, pero SIN el
             layout administrativo (sidebar/topbar), para dejar montadas en la tablet de
             cocina o en el celular del mesero. */}
+        <Route path="/app/domiciliario" element={<AppDomiciliario/>}/>
         <Route path="/app/facturacion" element={<AppFacturacion />} />
         <Route path="/app/mesero" element={<AppMeseroPage />} />
         <Route path="/app/cocina" element={<AppCocinaPage />} />

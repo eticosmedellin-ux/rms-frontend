@@ -1,3 +1,4 @@
+import RentabilidadEntrega3 from '@/features/restaurante/RentabilidadEntrega3';
 import {AvisosConfig} from '@/features/restaurante/inteligente/AvisosConfig';
 import {CocinaConfig} from '@/features/restaurante/inteligente/CocinaConfig';
 import {CocinaInteligente} from '@/features/restaurante/inteligente/CocinaInteligente';
@@ -347,8 +348,12 @@ function ReservasTab() {
   const cambiarEstado = useCambiarEstadoReserva();
 
   const [mostrarForm, setMostrarForm] = useState(false);
+  const [filtroReserva,setFiltroReserva]=useState('ACTIVAS'),[diaReserva,setDiaReserva]=useState(''),[sedeReserva,setSedeReserva]=useState('');
+  const reservasVisibles=(reservas??[]).filter(r=>(!sedeReserva||String(r.sucursalId)===sedeReserva)&&(!diaReserva||r.fechaHora.slice(0,10)===diaReserva)&&(filtroReserva==='TODAS'||(filtroReserva==='ACTIVAS'?['EN_ESPERA','PENDIENTE','CONFIRMADA'].includes(r.estado):r.estado===filtroReserva)));
+
   const [sucursalId, setSucursalId] = useState('');
   const [clienteId, setClienteId] = useState('');
+  const [mesaReserva,setMesaReserva]=useState('');
   const [nombreContacto, setNombreContacto] = useState('');
   const [telefonoContacto, setTelefonoContacto] = useState('');
   const [fechaHora, setFechaHora] = useState('');
@@ -368,7 +373,8 @@ function ReservasTab() {
         clienteId: clienteId ? Number(clienteId) : undefined,
         nombreContacto: nombreContacto || undefined,
         telefonoContacto: telefonoContacto || undefined,
-        fechaHora: new Date(fechaHora).toISOString(),
+        fechaHora: fechaHora.length===16?fechaHora+':00':fechaHora,
+        mesaId:mesaReserva&&!enEspera?Number(mesaReserva):undefined,
         numeroPersonas: Number(numeroPersonas) || 1,
         enEspera,
       });
@@ -378,7 +384,7 @@ function ReservasTab() {
       setTelefonoContacto('');
       setFechaHora('');
       setNumeroPersonas('2');
-      setEnEspera(false);
+      setEnEspera(false);setMesaReserva('');
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo crear la reserva'));
     }
@@ -405,7 +411,7 @@ function ReservasTab() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-ink-600">Sucursal</span>
-              <select className="input text-sm" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
+              <select className="input text-sm" value={sucursalId} onChange={(e) => {setSucursalId(e.target.value);setMesaReserva('');}}> 
                 {sucursales?.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nombre}
@@ -441,6 +447,7 @@ function ReservasTab() {
               <input type="number" min={1} className="input text-sm" value={numeroPersonas} onChange={(e) => setNumeroPersonas(e.target.value)} />
             </label>
           </div>
+          {!enEspera&&<label className="block text-sm">Mesa (opcional)<select className="input" value={mesaReserva} onChange={e=>setMesaReserva(e.target.value)}><option value="">Asignar después</option>{mesas?.filter(m=>m.sucursalId===Number(sucursalId)&&(!m.capacidad||m.capacidad>=Number(numeroPersonas))).map(m=><option key={m.id} value={m.id}>Mesa {m.numero} · {m.capacidad} personas</option>)}</select></label>}
           <label className="block text-sm"><input type="checkbox" checked={enEspera} onChange={e=>setEnEspera(e.target.checked)}/> Ingresar a la lista de espera</label>
           {error && <p className="mt-2 text-xs text-danger-500">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
@@ -458,12 +465,13 @@ function ReservasTab() {
         </div>
       )}
 
+      <div className="mt-4 flex flex-wrap gap-3"><label className="text-xs">Sucursal<select className="input" value={sedeReserva} onChange={e=>setSedeReserva(e.target.value)}><option value="">Todas mis sucursales</option>{sucursales?.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label><label className="text-xs">Fecha<input className="input" type="date" value={diaReserva} onChange={e=>setDiaReserva(e.target.value)}/></label><label className="text-xs">Estado<select className="input" value={filtroReserva} onChange={e=>setFiltroReserva(e.target.value)}>{['ACTIVAS','TODAS','EN_ESPERA','PENDIENTE','CONFIRMADA','CUMPLIDA','CANCELADA','NO_ASISTIO'].map(e=><option value={e} key={e}>{e.replaceAll('_',' ')}</option>)}</select></label><p className="self-end text-sm">{reservasVisibles.length} reservas · {reservasVisibles.reduce((n,r)=>n+r.numeroPersonas,0)} personas</p></div>
       <div className="mt-4">
         {isLoading ? (
           <LoadingState />
-        ) : reservas && reservas.length > 0 ? (
+        ) : reservasVisibles.length > 0 ? (
           <div className="space-y-2">
-            {reservas.map((r) => (
+            {reservasVisibles.map((r) => (
               <div key={r.id} className="flex items-center justify-between rounded-xl border border-ink-100 bg-white px-4 py-3 shadow-card">
                 <div>
                   <p className="text-sm font-medium text-ink-800">
@@ -649,6 +657,7 @@ function AnaliticaTab() {
         </label>
       </div>
 
+      <RentabilidadEntrega3 desde={desde} hasta={hasta}/>
       {isLoading || !data ? (
         <LoadingState />
       ) : (
