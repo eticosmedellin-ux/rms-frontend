@@ -4,7 +4,7 @@ import {useStockSucursal} from '@/hooks/useInventario';
 import {GestionUsuarios} from '@/features/sicom/GestionUsuarios';
 import { useState,createContext,useContext, type ReactNode } from 'react';
 import {
-  BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid,
+  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import { useAuthStore } from '@/stores/authStore';
 import { useSucursales } from '@/hooks/useSucursales';
@@ -31,7 +31,7 @@ import { getApiErrorMessage } from '@/api/errors';
 import { Link } from 'react-router-dom';
 import { LoadingState } from '@/components/ui/States';
 
-const COLORES = ['#0f172a', '#f59e0b', '#0ea5e9', '#10b981', '#8b5cf6', '#f43f5e'];
+const COLORES = ['#0284c7', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6'];
 
 function primerDiaDelMes(): string {
   const d = new Date();
@@ -121,6 +121,15 @@ function DashboardResumen() {
         </div>
       ) : data ? (
         <div className="mt-6 space-y-8">
+          <section className="grid gap-4 lg:grid-cols-3">
+            <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-sky-900 to-emerald-800 p-6 text-white shadow-lg lg:col-span-1">
+              <p className="text-sm text-sky-100">Ventas del período seleccionado</p><p className="mt-3 text-3xl font-bold tracking-tight break-words">{money(data.ventas.totalPeriodo)}</p>
+              <p className="mt-4 text-sm text-sky-100">{data.indicadores.numeroVentas.toLocaleString('es-CO')} ventas · Ticket {money(data.indicadores.ticketPromedio)}</p>
+              <div className="mt-4 border-t border-white/20 pt-3"><span className="text-sm">Comparado con período anterior: </span><strong>{data.ventas.comparativoPeriodoAnterior==null?'Sin comparación':data.ventas.comparativoPeriodoAnterior+'%'}</strong></div>
+            </div>
+            <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-card lg:col-span-2"><h2 className="font-semibold text-slate-800">Ritmo de ventas por hora</h2><p className="mb-3 text-xs text-slate-500">Total acumulado por hora en las fechas seleccionadas</p>
+            {data.ventas.ventasPorHora.length?<ResponsiveContainer width="100%" height={190}><AreaChart data={data.ventas.ventasPorHora}><defs><linearGradient id="e4ventas" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0284c7" stopOpacity={.5}/><stop offset="100%" stopColor="#0284c7" stopOpacity={.05}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0"/><XAxis dataKey="nombre" tick={{fontSize:10}}/><YAxis hide/><Tooltip formatter={v=>money(Number(v))}/><Area type="linear" dataKey="valor" name="Ventas" stroke="#0284c7" strokeWidth={3} fill="url(#e4ventas)"/></AreaChart></ResponsiveContainer>:<p className="p-6 text-sm text-slate-500">No se registran ventas en este período.</p>}</div>
+          </section>
           {/* Ventas */}
           <Seccion titulo="Ventas">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -145,7 +154,7 @@ function DashboardResumen() {
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
               <GraficoBarras titulo="Productos más vendidos" datos={data.ventas.productosMasVendidos} />
               <GraficoBarras titulo="Categorías más vendidas ($)" datos={data.ventas.categoriasMasVendidas} formatoMoneda />
-              <GraficoBarras titulo="Ventas por hora" datos={data.ventas.ventasPorHora} formatoMoneda />
+              <GraficoBarras titulo="Compras y gastos ($)" datos={[{nombre:"Compras",valor:data.compras.totalCompras},{nombre:"Gastos",valor:data.compras.totalGastos}]} formatoMoneda />
             </div>
           </Seccion>
 
@@ -431,10 +440,10 @@ function Kpi({
   const abrir=useContext(AbrirIndicador);
   const restringido=value==='Restringido'||value==='null%';
   return (
-    <button disabled={restringido} onClick={()=>abrir(label)} className="rounded-xl border border-ink-100 bg-white p-4 shadow-card text-left hover:border-ink-300 disabled:cursor-default">
+    <button disabled={restringido} onClick={()=>abrir(label)} className="rounded-xl border border-sky-100 bg-white p-4 shadow-card text-left transition hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-lg disabled:cursor-default">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-ink-400">{label}</span>
-        <Icon size={16} className={tone} />
+        <span className="rounded-xl bg-slate-50 p-2"><Icon size={18} className={tone} /></span>
       </div>
       <p className="mt-2 font-display text-lg font-semibold text-ink-800">{value==='null%'?'Restringido':value}</p>
       <span className="mt-1 block text-xs text-ink-400">{restringido?'Sin permiso de costos':'Ver detalle'}</span>
@@ -463,7 +472,7 @@ function GraficoBarras({
             <XAxis type="number" hide />
             <YAxis type="category" dataKey="nombre" width={100} tick={{ fontSize: 11 }} />
             <Tooltip formatter={(valor) => (formatoMoneda ? money(Number(valor)) : valor)} />
-            <Bar dataKey="valor" fill="#0f172a" radius={[0, 4, 4, 0]} />
+            <Bar dataKey="valor" name={titulo} radius={[0, 5, 5, 0]}>{datos.map((_,i)=><Cell key={i} fill={COLORES[i%COLORES.length]}/>)}</Bar>
           </BarChart>
         </ResponsiveContainer>
       )}
@@ -480,7 +489,7 @@ function GraficoTorta({ titulo, datos }: { titulo: string; datos: { nombre: stri
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>
-            <Pie data={datos} dataKey="valor" nameKey="nombre" outerRadius={80}>
+            <Pie data={datos} dataKey="valor" nameKey="nombre" innerRadius={45} outerRadius={80} paddingAngle={2}>
               {datos.map((_, i) => (
                 <Cell key={i} fill={COLORES[i % COLORES.length]} />
               ))}
