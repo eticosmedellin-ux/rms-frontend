@@ -1,6 +1,5 @@
 import {useState,useRef,useEffect} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
-import {Link} from 'react-router-dom';
 import {useAuthStore} from '@/stores/authStore';
 import {apiClient} from '@/api/client';
 import {getApiErrorMessage} from '@/api/errors';
@@ -11,7 +10,7 @@ type EstadoFuncion={autorizado:boolean;habilitado:boolean;listo:boolean;motivo:s
 type EstadoIA={activo:boolean;menu:boolean;asistente?:EstadoFuncion;importacionMenu?:EstadoFuncion;proveedorConfigurado?:boolean};
 export function useEstadoIA(){
  const a=useAuthStore();
- const puedeConsultar=!!a.empresaId&&!a.esSuperadmin&&(a.esAdministradorTotal||a.permisos.includes('REPORTES_IA_CONSULTAR')||a.permisos.includes('RESTAURANTE_MENU_IMPORTAR_IA'));
+ const puedeConsultar=!!a.empresaId&&!a.esSuperadmin&&(a.esAdministradorTotal||a.permisos.includes('REPORTES_CONSULTAR')||a.permisos.includes('RESTAURANTE_CONSULTAR'));
  const alcance=a.permisos.filter(p=>p.startsWith('REPORTES_')||p.startsWith('RESTAURANTE_')).sort().join('|');
  return useQuery({queryKey:['estado-ia4',a.empresaId,a.usuarioId,a.esAdministradorTotal,alcance],enabled:puedeConsultar,queryFn:async()=>(await apiClient.get<EstadoIA>('/inteligencia/estado')).data,refetchInterval:15000,retry:false});
 }
@@ -22,7 +21,7 @@ function EstadoPendiente({cfg,funcion,onConfig}:{cfg:ReturnType<typeof useEstado
  return <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
    <div className="flex items-start gap-2"><AlertCircle className="mt-0.5 shrink-0" size={18}/><div><strong>Configuración pendiente</strong><p className="mt-1 text-sm">{texto}</p></div></div>
    <div className="mt-3 flex flex-wrap items-center gap-3">
-   {a.esAdministradorTotal&&a.permisos.includes('CONFIGURACION_INTEGRACIONES_ADMIN')&&<Link className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold" to="/configuracion?tab=integraciones" onClick={onConfig}>Abrir configuración de IA</Link>}
+   <span className="text-sm">La activación y los cupos los administra SICOMEP.</span>
    <button type="button" onClick={()=>void cfg.refetch()} disabled={cfg.isFetching} className="inline-flex items-center gap-1 text-sm underline"><RefreshCw size={14}/> Verificar nuevamente</button></div>
  </div>;
 }
@@ -34,8 +33,7 @@ export function AsistenteIA(){
  const listo=cfg.data?.activo===true;
  // El administrador puede diagnosticar tanto permisos como conexión. Para empleados, solo se
  // muestra si la función está autorizada y activada; la API vuelve a comprobar cada consulta.
- const permitido=!!a.empresaId&&!a.esSuperadmin&&(a.esAdministradorTotal||
-  (a.permisos.includes('REPORTES_IA_CONSULTAR')&&a.permisos.includes('REPORTES_CONSULTAR')&&(listo||cfg.data?.asistente?.autorizado===true&&cfg.data?.asistente?.habilitado===true)));
+ const permitido=!!a.empresaId&&!a.esSuperadmin&&(listo||cfg.data?.asistente?.autorizado===true&&cfg.data?.asistente?.habilitado===true);
  const historial=useQuery({queryKey:['ia4-historial',a.empresaId,a.usuarioId,[...a.permisos].sort().join('|')],enabled:abierto&&permitido&&listo,queryFn:async()=>(await apiClient.get<Turno[]>('/inteligencia/historial')).data,retry:false});
  const m=useMutation({mutationFn:async()=>apiClient.post('/inteligencia/preguntar',{pregunta,consentir}),onSuccess:()=>{setPregunta('');setError('');historial.refetch()},onError:e=>setError(getApiErrorMessage(e))});
  useEffect(()=>{fin.current?.scrollIntoView({block:'nearest'});},[historial.data?.length,abierto]);
@@ -67,7 +65,7 @@ export function ImportarMenuIA({aplicar}:{aplicar:(articulos:ArticuloIA[])=>stri
  const a=useAuthStore(),cfg=useEstadoIA();
  const [texto,setTexto]=useState(''),[acepto,setAcepto]=useState(false),[borrador,setBorrador]=useState<ArticuloIA[]>([]),[error,setError]=useState(''),[estado,setEstado]=useState('');
  const listo=cfg.data?.menu===true;
- const visible=a.esAdministradorTotal||(!a.esSuperadmin&&a.permisos.includes('RESTAURANTE_MENU_IMPORTAR_IA')&&(listo||cfg.data?.importacionMenu?.autorizado===true&&cfg.data?.importacionMenu?.habilitado===true));
+ const visible=!a.esSuperadmin&&(listo||cfg.data?.importacionMenu?.autorizado===true&&cfg.data?.importacionMenu?.habilitado===true);
  const m=useMutation({mutationFn:async()=>(await apiClient.post<{articulos:ArticuloIA[]}>('/inteligencia/menu',{texto,consentir:acepto})).data,onSuccess:r=>{setBorrador(r.articulos);setError('');setEstado('')},onError:e=>setError(getApiErrorMessage(e))});
  if(!visible)return null;
  return <section className="my-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4" aria-label="Importar menú con IA">

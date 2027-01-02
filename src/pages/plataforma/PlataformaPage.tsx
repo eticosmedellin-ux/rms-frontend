@@ -1,3 +1,4 @@
+import IntegracionesPlataforma from './IntegracionesPlataforma';
 import {TipoEmpresaN3} from '@/features/operaciones/OperacionN3';
 import {FacturacionDianPlataforma} from './FacturacionDianPlataforma';
 import {GestionAplicaciones} from '@/features/aplicaciones/GestionAplicaciones';
@@ -28,6 +29,7 @@ const TABS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'seguridad', label: 'Seguridad' },
   { id: 'facturacion-dian', label: 'Factura electrónica' },
+  { id: 'integraciones', label: 'IA, API y automatizaciones' },
   { id: 'apariencia', label: 'Apariencia en vivo' },
   { id: 'contadores', label: 'Contadores' },
   { id: 'empresas', label: 'Empresas' },
@@ -76,6 +78,7 @@ export default function PlataformaPage() {
         {tab === 'aplicaciones' && <GestionAplicaciones />}
         {tab === 'empresas' && <EmpresasTab />}
         {tab === 'facturacion-dian' && <FacturacionDianPlataforma />}
+        {tab === 'integraciones' && <IntegracionesPlataforma />}
         {tab === 'codigos' && <CodigosInvitacionTab />}
         {tab === 'backups' && <BackupsTab />}
         {tab === 'cobros-manuales' && <PlanesCobrosTab />}
